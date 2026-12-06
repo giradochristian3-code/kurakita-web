@@ -13,6 +13,7 @@ export {
   HouseLine,
   Info,
   Leaf,
+  MagnifyingGlass,
   Package,
   PencilSimple,
   PlusCircle,

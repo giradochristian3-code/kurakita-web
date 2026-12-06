@@ -1,15 +1,21 @@
+"use client";
+
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import {
   ArrowRight,
   ArrowsClockwise,
   CheckCircle,
   Leaf,
+  MagnifyingGlass,
   Package,
   PlusCircle,
   WarningCircle,
   Wrench,
+  X,
 } from "@/components/Icons";
 import { ProductImage } from "@/components/ProductImage";
+import { filterProducts, type CategoryFilter } from "@/lib/filter";
 import type { Product } from "@/lib/types";
 import { formatRupiah } from "@/lib/validation";
 
@@ -20,12 +26,33 @@ interface CatalogSectionProps {
   onOpenManager: () => void;
 }
 
+const CATEGORY_OPTIONS: { value: CategoryFilter; label: string }[] = [
+  { value: "all", label: "Semua" },
+  { value: "turtle", label: "Kura-kura" },
+  { value: "equipment", label: "Perlengkapan" },
+];
+
 export function CatalogSection({
   products,
   dbError,
   onRetry,
   onOpenManager,
 }: CatalogSectionProps) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<CategoryFilter>("all");
+
+  const filteredProducts = useMemo(
+    () => filterProducts(products, { query, category }),
+    [products, query, category]
+  );
+
+  const isFiltered = query.trim().length > 0 || category !== "all";
+
+  function resetFilters() {
+    setQuery("");
+    setCategory("all");
+  }
+
   return (
     <section
       id="daftar-produk"
@@ -42,9 +69,72 @@ export function CatalogSection({
             </p>
           </div>
           {!dbError && (
-            <p className="result-count">{products.length} produk tersedia di katalog</p>
+            <p className="result-count" aria-live="polite">
+              {isFiltered
+                ? `Menampilkan ${filteredProducts.length} dari ${products.length} produk`
+                : `${products.length} produk tersedia di katalog`}
+            </p>
           )}
         </div>
+
+        {!dbError && products.length > 0 && (
+          <div className="catalog-toolbar" role="search" aria-label="Filter katalog">
+            <div className="search-field">
+              <label htmlFor="catalog-search" className="form-label">
+                Cari produk
+              </label>
+              <div className="search-input-wrap">
+                <MagnifyingGlass
+                  size={18}
+                  weight="regular"
+                  className="search-icon"
+                  aria-hidden="true"
+                />
+                <input
+                  id="catalog-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Cari nama produk, jenis, atau fungsi..."
+                  className="form-input search-input"
+                />
+                {query.length > 0 && (
+                  <button
+                    type="button"
+                    className="search-clear-btn"
+                    onClick={() => setQuery("")}
+                    aria-label="Hapus kata kunci pencarian"
+                  >
+                    <X size={16} weight="regular" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="filter-group">
+              <span className="form-label" id="category-filter-label">
+                Kategori
+              </span>
+              <div
+                className="filter-tabs"
+                role="group"
+                aria-labelledby="category-filter-label"
+              >
+                {CATEGORY_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className="filter-tab"
+                    aria-pressed={category === option.value}
+                    onClick={() => setCategory(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {dbError ? (
           <div className="notice-strip" role="alert">
@@ -97,9 +187,31 @@ export function CatalogSection({
               <span>Tambah produk</span>
             </button>
           </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="empty-state" role="status">
+            <MagnifyingGlass
+              size={32}
+              weight="duotone"
+              className="icon"
+              aria-hidden="true"
+            />
+            <h3>Tidak ada produk yang cocok</h3>
+            <p>
+              Tidak ditemukan produk untuk kata kunci atau kategori yang
+              dipilih. Ubah pencarian atau reset filter untuk melihat seluruh
+              katalog.
+            </p>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={resetFilters}
+            >
+              Reset filter
+            </button>
+          </div>
         ) : (
           <ul className="product-grid">
-            {products.map((product, index) => {
+            {filteredProducts.map((product, index) => {
               const isTurtle = product.category === "turtle";
               const categoryLabel = isTurtle ? "Kura-kura" : "Perlengkapan";
               const isAvailable = product.availability === "available";

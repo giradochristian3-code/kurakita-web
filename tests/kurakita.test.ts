@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getStudentIdentity } from "../src/lib/config";
+import { filterProducts } from "../src/lib/filter";
 import { evaluateHealth } from "../src/lib/health";
 import { resolveRequestOrigin } from "../src/lib/origin";
 import {
@@ -247,4 +248,72 @@ test("utility helpers format rupiah, slugify names, resolve origin, and flag mis
   });
   assert.equal(configured.isConfigured, true);
   assert.equal(configured.name, "Girado Christian");
+});
+
+test("filterProducts combines keyword search and category filter cleanly", () => {
+  const sample = [
+    {
+      id: "1",
+      slug: "kura-kura-air-muda",
+      name: "Kura-kura Air Muda",
+      category: "turtle" as const,
+      price_rupiah: 120000,
+      description: "Kura-kura air sehat untuk akuarium.",
+      image_path: null,
+      availability: "available" as const,
+      species_name: "Red-eared slider",
+      scientific_name: "Trachemys scripta elegans",
+      size_note: null,
+      origin_note: null,
+      function_text: null,
+      usage_text: null,
+      compatibility_note: null,
+      guide_key: null,
+      is_demo: false,
+      created_at: "2026-12-06T00:00:00Z",
+      updated_at: "2026-12-06T00:00:00Z",
+    },
+    {
+      id: "2",
+      slug: "filter-air-internal",
+      name: "Filter Air Internal",
+      category: "equipment" as const,
+      price_rupiah: 145000,
+      description: "Menjaga kejernihan air akuarium.",
+      image_path: null,
+      availability: "available" as const,
+      species_name: null,
+      scientific_name: null,
+      size_note: null,
+      origin_note: null,
+      function_text: "Menyaring kotoran air.",
+      usage_text: "Pasang di dinding kaca.",
+      compatibility_note: "Tangki kura-kura air.",
+      guide_key: "kebersihan",
+      is_demo: false,
+      created_at: "2026-12-06T00:00:00Z",
+      updated_at: "2026-12-06T00:00:00Z",
+    },
+  ];
+
+  assert.equal(
+    filterProducts(sample, { query: "", category: "all" }).length,
+    2
+  );
+  assert.equal(
+    filterProducts(sample, { query: "", category: "turtle" }).length,
+    1
+  );
+  assert.equal(
+    filterProducts(sample, { query: "filter", category: "equipment" })[0]?.id,
+    "2"
+  );
+  assert.equal(
+    filterProducts(sample, { query: "filter", category: "turtle" }).length,
+    0
+  );
+  assert.equal(
+    filterProducts(sample, { query: "trachemys", category: "all" })[0]?.id,
+    "1"
+  );
 });
