@@ -88,15 +88,16 @@ export function SpeciesExplorer({ dbProducts }: SpeciesExplorerProps) {
         </div>
 
         <div className="species-split">
-          <ul
-            className="species-list"
-            role="listbox"
-            aria-label={
-              habitat === "land"
-                ? "Daftar jenis kura-kura darat"
-                : "Daftar jenis kura-kura air"
-            }
-          >
+          <div className="species-list-col">
+            <ul
+              className="species-list"
+              role="listbox"
+              aria-label={
+                habitat === "land"
+                  ? "Daftar jenis kura-kura darat"
+                  : "Daftar jenis kura-kura air"
+              }
+            >
             {visibleEntries.map((entry) => {
               const isSelected = entry.product.slug === selectedEntry.product.slug;
               const entryAvailable = entry.product.availability === "available";
@@ -150,7 +151,20 @@ export function SpeciesExplorer({ dbProducts }: SpeciesExplorerProps) {
                 </li>
               );
             })}
-          </ul>
+            </ul>
+
+            <Link
+              href={`/produk?kategori=${habitat}`}
+              className="species-list-footer"
+            >
+              <span>
+                {habitat === "land"
+                  ? "Lihat semua kura-kura darat di katalog"
+                  : "Lihat semua kura-kura air di katalog"}
+              </span>
+              <ArrowRight size={16} weight="regular" aria-hidden="true" />
+            </Link>
+          </div>
 
           <article
             className="species-detail-panel"
