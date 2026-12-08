@@ -258,7 +258,7 @@ export function ProductManager({
       {statusMessage?.type === "success" && feedback}
       <div className="admin-product-panel">
         <div className="admin-table-toolbar">
-          <div className="admin-search"><MagnifyingGlass size={20} aria-hidden="true" /><label className="sr-only" htmlFor="admin-product-search">Cari produk</label><input id="admin-product-search" type="search" placeholder="Cari nama produk" value={query} onChange={event => setQuery(event.target.value)} /></div>
+          <div className="admin-search"><MagnifyingGlass size={20} aria-hidden="true" /><label className="sr-only" htmlFor="admin-product-search">Cari produk</label><input id="admin-product-search" type="search" autoComplete="off" placeholder="Cari nama produk" value={query} onChange={event => setQuery(event.target.value)} /></div>
           <div className="admin-status-filter"><label htmlFor="admin-availability-filter">Status</label><select id="admin-availability-filter" value={availability} onChange={event => setAvailability(event.target.value as typeof availability)}><option value="all">Semua status</option><option value="available">Tersedia</option><option value="unavailable">Stok habis</option></select></div>
         </div>
         {visibleProducts.length > 0 ? <table className="admin-product-table">
@@ -277,7 +277,7 @@ export function ProductManager({
       <dialog ref={dialog} className="product-editor" aria-labelledby="product-editor-title" onCancel={event => { if (submitting) event.preventDefault(); else cancelEdit(); }}>
         <div className="product-editor-heading"><div><h2 id="product-editor-title">{editingId ? "Edit produk" : "Tambah produk"}</h2><p>{editingSlug ? `Tautan produk: /produk/${editingSlug}` : "Isi informasi produk untuk ditampilkan di katalog"}</p></div><button type="button" className="header-icon-button" aria-label="Tutup formulir" onClick={cancelEdit} disabled={submitting}><X size={23} aria-hidden="true" /></button></div>
         {statusMessage?.type === "error" && feedback}
-        <form onSubmit={handleSubmit} noValidate aria-busy={submitting}>
+        <form onSubmit={handleSubmit} noValidate autoComplete="off" aria-busy={submitting}>
           <fieldset className="editor-fields" disabled={submitting}>
               <div className="form-grid">
                 <div className="form-field">
@@ -287,8 +287,9 @@ export function ProductManager({
                   <input
                     ref={nameInput}
                     id="product-name"
-                    name="name"
+                    name="kurakita_product_title"
                     type="text"
+                    autoComplete="off"
                     required
                     value={form.name}
                     onChange={(e) => updateField("name", e.target.value)}
@@ -339,8 +340,9 @@ export function ProductManager({
                   </label>
                   <input
                     id="product-price"
-                    name="price_rupiah"
+                    name="kurakita_price_rupiah"
                     type="number"
+                    autoComplete="off"
                     inputMode="numeric"
                     min={1}
                     max={1000000000}
@@ -395,8 +397,9 @@ export function ProductManager({
                   </label>
                   <input
                     id="product-image"
-                    name="image_path"
+                    name="kurakita_image_path"
                     type="text"
+                    autoComplete="off"
                     value={form.image_path}
                     onChange={(e) => updateField("image_path", e.target.value)}
                     placeholder="Kosongkan atau /images/products/nama-foto.jpg"
@@ -476,6 +479,7 @@ export function ProductManager({
                         <input
                           id="species-name"
                           type="text"
+                          autoComplete="off"
                           value={form.species_name}
                           onChange={(e) =>
                             updateField("species_name", e.target.value)
@@ -499,6 +503,7 @@ export function ProductManager({
                         <input
                           id="scientific-name"
                           type="text"
+                          autoComplete="off"
                           value={form.scientific_name}
                           onChange={(e) =>
                             updateField("scientific_name", e.target.value)
@@ -522,6 +527,7 @@ export function ProductManager({
                         <input
                           id="size-note"
                           type="text"
+                          autoComplete="off"
                           value={form.size_note}
                           onChange={(e) =>
                             updateField("size_note", e.target.value)
@@ -543,6 +549,7 @@ export function ProductManager({
                         <input
                           id="origin-note"
                           type="text"
+                          autoComplete="off"
                           value={form.origin_note}
                           onChange={(e) =>
                             updateField("origin_note", e.target.value)
