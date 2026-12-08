@@ -2,11 +2,14 @@
 
 KuraKita adalah aplikasi web katalog UMKM demo akademik nonkomersial bertema kura-kura dan perlengkapan pemeliharaan untuk tugas Cloud Computing (Vercel Hobby dan Postgres melalui Vercel Marketplace).
 
-## Fitur pada versi dasar (`main`)
+## Fitur pada branch redesign lokal
 
-- `/` : katalog produk langsung dari Postgres, keterangan demo akademik nonkomersial, tautan ringkas ke panduan perawatan, bagian `Kelola produk` (tambah, edit, dan ubah status ketersediaan dengan proteksi token server), serta footer identitas mahasiswa dan tautan `/health`.
+- `/` : beranda ringkas dengan pilihan habitat, empat contoh produk tersedia, dan ringkasan paket.
+- `/produk` : katalog lengkap dengan pencarian serta filter darat, air, dan perlengkapan. Tautan lama beranda yang memiliki `q` atau `kategori` dialihkan ke sini.
+- `/paket` : perbandingan dua bundel kura-kura, pakan, dan perlengkapan dengan harga paket serta penghematan. Data dan harga contoh bundel ada di `src/content/bundles.ts`, belum dapat diedit melalui admin.
+- `/admin/login` : formulir email dan password pengelola; `/admin` : dashboard privat dengan pencarian produk, filter ketersediaan, serta formulir tambah/edit dalam dialog. Konfigurasikan `ADMIN_EMAIL`, `ADMIN_PASSWORD`, dan rahasia penandatangan `ADMIN_WRITE_TOKEN` di server. Tautan admin tidak tampil di navigasi publik.
 - `/produk/[slug]` : detail produk, informasi jenis/ukuran kura-kura atau fungsi/cara pakai/kecocokan perlengkapan, tautan panduan terkait, serta draf pesan WhatsApp ter-encode dengan origin deployment aktif. Produk yang tidak ditemukan mengembalikan HTTP 404.
-- `/panduan` : panduan perawatan dasar dan fungsi 8 perlengkapan umum dalam konten statis repository dengan daftar isi, anchor (`#habitat`, `#pakan`, `#kebersihan`, `#perlengkapan`, dan lainnya), cakupan jenis, sumber langsung, dan tanggal pemeriksaan.
+- `/panduan` : pembaca 7 topik perawatan dan fungsi 8 perlengkapan dengan pilihan topik, tombol sebelumnya/berikutnya, anchor (`#habitat`, `#pakan`, `#kebersihan`, `#perlengkapan`, dan lainnya), cakupan, sumber dan tanggal pemeriksaan. Tanpa JavaScript, seluruh topik dan indeks tautan native tetap terbaca.
 - `GET /health` : endpoint dinamis tanpa cache (`Cache-Control: no-store`) yang menjalankan query `SELECT 1` ke Postgres. Mengembalikan HTTP 200 saat terhubung dan HTTP 503 saat koneksi/konfigurasi gagal tanpa membocorkan rahasia.
 
 Catatan alur branch tugas: pencarian dan filter kategori sengaja belum dimasukkan pada `main` agar dapat dikerjakan sebagai perubahan terpisah pada branch `feat/catalog-filter` untuk bukti Vercel Preview sesuai rancangan.
@@ -99,6 +102,6 @@ Langkah berikut merupakan petunjuk yang perlu dijalankan setelah izin koneksi ak
    - Push branch untuk mendapatkan URL Preview Vercel, uji pencarian dan filter pada URL Preview, simpan URL Preview dan screenshot, lalu merge ke `main` dan verifikasi perubahan muncul di Production.
 
 7. **Uji persistensi redeploy dan retensi layanan**
-   - Tambahkan satu produk melalui formulir `Kelola produk` di Production, lakukan redeploy dari dashboard Vercel, lalu pastikan produk tetap muncul setelah redeploy.
+   - Tambahkan satu produk melalui `/admin` di Production, lakukan redeploy dari dashboard Vercel, lalu pastikan produk tetap muncul setelah redeploy.
    - Uji `GET /health` mengembalikan HTTP 200 `{"status":"ok","database":"connected"}`.
    - Pertahankan deployment Vercel dan database Postgres tetap aktif sampai penilaian tugas diumumkan.

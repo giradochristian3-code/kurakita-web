@@ -1,35 +1,19 @@
-# DESIGN.md
+# KuraKita: panduan identitas
 
-## Identitas Visual KuraKita ("Sunlit Wet-Stone & River-Canopy Showroom")
+KuraKita adalah etalase kura-kura air dan perlengkapan, sekaligus tempat memulai persiapan habitat kura-kura darat maupun air. Katalog darat menampilkan bundel lokal kura-kura, pakan, dan perlengkapan. Harga contohnya disetujui pengguna; jenis dan stok dikonfirmasi saat inquiry.
 
-- **Arah:** Toko katalog UMKM kura-kura air dan perlengkapan habitat bergaya showroom arsitektural jernih (terinspirasi Aqua Design Amano, Niwaki, Heath Ceramics), menolak pola klise AI (latar krem+serif+terakota dan split-hero kartu melayang).
-- **Dial:** `ENERGY 2 / RHYTHM 2 / MOTION 1` (hero fotografi penuh tepi-ke-tepi, galeri produk tanpa kotak kartu berat, bidang editorial gelap hijau kanopi `#0E2A22` dengan indeks garis rambut, mikro-interaksi hover halus yang berhenti pada `prefers-reduced-motion: reduce`).
+## Logo dan warna
 
-## Palet Warna (Teruji WCAG AA >= 4.5:1 teks, >= 3.0:1 UI)
+Wordmark `public/images/kurakita-wordmark.webp` menampilkan kura-kura darat bercorak oker/cokelat, terinspirasi anatomi foto pengguna tanpa menyalin logo referensi. Pasang pada latar terang dengan ruang kosong di sekelilingnya; jangan beri bayangan, gradien, atau bingkai dekoratif.
 
-| Token | Nilai | Peran |
-|---|---|---|
-| `--bg-page` | `#F7F8F6` | Latar mineral putih dingin |
-| `--bg-surface` | `#FFFFFF` | Permukaan murni header, pita kategori, dan panel pengelola |
-| `--bg-subtle` | `#EDF1EE` | Bidang lembut placeholder foto dan catatan panduan |
-| `--bg-canopy` | `#0E2A22` | Bidang komitmen gelap hijau kanopi sungai (panduan & footer) |
-| `--text-primary` | `#111916` | Teks utama basal gelap (16.78:1) |
-| `--text-secondary` | `#43514A` | Teks sekunder lumut batu (7.84:1) |
-| `--text-on-canopy` | `#F4F7F5` | Teks utama di atas bidang gelap (14.18:1) |
-| `--text-on-canopy-muted` | `#C6D5CD` | Teks sekunder di atas bidang gelap (10.05:1) |
-| `--accent` | `#146C43` | Satu aksen tindakan zamrud botani (6.45:1 dengan putih) |
-| `--accent-on-canopy` | `#85D4AD` | Aksen giok terang pada bidang gelap (8.75:1) |
-| `--border-hairline` | `#DCE1DC` | Garis pemisah struktural 1 px |
-| `--border-control` | `#68746E` | Garis input & tombol (>= 4.87:1) |
-| `--border-canopy` | `#5D7D70` | Garis pemisah indeks pada bidang gelap (3.37:1) |
+Warna aplikasi berasal dari tempurung, tanah, dan kertas: halaman `#faf7f0`, permukaan kartu `#ffffff`, permukaan sekunder `#f2ebe0`, teks `#262626`, teks sekunder `#5c564d`, tindakan `#674018`, olive kategori `#4b5a39`. Semua peran warna mengacu pada token di `src/app/globals.css`.
 
-## Tipografi
+## Tipografi dan tata letak
 
-- **Display & Judul:** `Bricolage Grotesque` (500, 600, 700, tracking rapat `-0.03em`), dimuat via `next/font/google`.
-- **Teks Tubuh & UI:** `Source Sans 3` (400, 500, 600, 700, `tabular-nums`), dimuat via `next/font/google`.
-- **Nama Ilmiah Spesies:** `Source Serif 4` italic (400, 500), dimuat via `next/font/google`.
+Bricolage Grotesque untuk heading utama (`h1`, `h2`), Source Sans 3 untuk sub-heading (`h3`, `h4`), isi, dan kontrol, serta Source Serif 4 italic untuk nama ilmiah saja.
 
-## Sistem Ikon & Fotografi
+Skala sudut terdiri dari tiga tingkat: `8px` untuk kontrol dan lencana (`--radius-control`), `12px` untuk kartu dan media (`--radius-card`), serta `16px` untuk panggung hero, kartu habitat, dan dialog (`--radius-stage`).
 
-- **Ikon:** `@phosphor-icons/react/dist/ssr` (bobot konsisten, 0 Lucide, 0 emoji).
-- **Fotografi:** 11 aset lokal di `public/images/` (logo emblem, hero akuarium penuh, banner panduan, dan 8 foto produk studio/alam).
+Kartu produk berlatar putih dengan bingkai hairline, foto 4:3 penuh dari tepi ke tepi, kategori, judul, harga, dan ketersediaan yang terbaca di mobile maupun desktop tanpa ornamen panah berlebih. Foto hewan atau produk menjadi fokus tanpa double-frame dekoratif. Ikon menggunakan Phosphor dan tindakan selalu punya label.
+
+Panduan perawatan menampilkan satu topik per tampilan dengan sumber rujukan dan cakupan spesies. Bundel jual memiliki harga paket, pembanding harga satuan, daftar isi, dan inquiry WhatsApp. Harga contoh disimpan sebagai data lokal tanpa perubahan database.

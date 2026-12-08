@@ -7,6 +7,8 @@
 /.next/
 /out/
 /build
+/.cache/
+/.taste-skill/
 
 # Environment files
 .env

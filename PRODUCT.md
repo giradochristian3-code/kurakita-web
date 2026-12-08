@@ -1,12 +1,9 @@
-# PRODUCT.md
+# KuraKita — cakupan produk
 
-- **Nama produk:** KuraKita
-- **Jenis:** Katalog UMKM demo akademik nonkomersial bertema kura-kura dan perlengkapan pemeliharaan (tugas Cloud Computing: Vercel Hobby + Postgres dari Vercel Marketplace).
-- **Audiens:** Calon pemelihara kura-kura yang ingin membaca spesifikasi produk, memahami perawatan dasar dan fungsi perlengkapan, lalu menanyakan produk lewat draf pesan WhatsApp; serta pengelola katalog yang menambah dan memperbarui data melalui formulir terproteksi `ADMIN_WRITE_TOKEN`.
-- **Permukaan utama:**
-  - `/` (Katalog showroom + ringkasan panduan + formulir `Kelola produk`; pencarian/filter disimpan untuk branch `feat/catalog-filter`).
-  - `/produk/[slug]` (Detail produk dari Postgres + informasi jenis/perlengkapan + tombol WhatsApp non-otomatis + 404).
-  - `/panduan` (Panduan perawatan bersumber dan fungsi 8 perlengkapan umum, konten statis repository).
-  - `/health` (Endpoint dinamis no-store yang menjalankan query `SELECT 1` ke Postgres).
-- **Batasan keras:** Tidak ada akun pembeli, keranjang, pembayaran, pengiriman hewan, testimoni palsu, statistik rekaan, atau klaim diagnosis/pengobatan medis.
-- **Komitmen merek yang dikunci pengguna:** Logo gambar emblem KuraKita (`public/images/kurakita-logo.jpg`), ikon memakai Phosphor (`@phosphor-icons/react`), tipografi khusus yang sesuai, dan fotografi produk/editorial yang terarah.
+KuraKita adalah katalog UMKM demo akademik bertema kura-kura, perlengkapan habitat, dan panduan perawatan. Pengunjung melihat produk, memfilter berdasarkan habitat atau perlengkapan, membaca spesifikasi serta sumber panduan, kemudian membuka draf pertanyaan WhatsApp dari halaman detail. Tautan WhatsApp tidak mengirim pesan otomatis.
+
+Route publik: `/` untuk beranda, `/produk` untuk katalog, `/paket` untuk bundel, `/produk/[slug]` untuk detail, `/panduan` untuk panduan, dan `/health` untuk status layanan. Tidak ada keranjang, checkout, pembayaran, atau pengiriman hewan. Admin berada di `/admin`, tidak muncul di navigasi publik, dan memerlukan login melalui token pengelola yang telah dikonfigurasi di server.
+
+Database katalog berisi kura-kura air dan perlengkapan. Dua bundel jual lokal, darat dan air, ditambahkan melalui `src/content/bundles.ts` sesuai permintaan pengguna. Pengguna mengizinkan harga contoh: air Rp949.000 dan darat Rp1.399.000. Bundel tampil sebagai produk yang dapat ditanyakan lewat WhatsApp; isi, jenis hewan, ukuran habitat, dan stok perlu dikonfirmasi sebelum jualan. Bundel belum tersimpan di database dan belum dapat diedit melalui admin.
+
+Konten produk dan panduan bersumber dari repository; jangan membuat harga, stok, testimoni, sertifikasi, atau klaim medis baru. Database produksi dan file `.env` tidak disentuh dalam redesign lokal ini.
