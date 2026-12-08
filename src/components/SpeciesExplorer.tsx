@@ -7,6 +7,7 @@ import {
   BookOpenText,
   BowlFood,
   CheckCircle,
+  Compass,
   Drop,
   Leaf,
   Ruler,
@@ -265,11 +266,18 @@ export function SpeciesExplorer({ dbProducts }: SpeciesExplorerProps) {
                   <ArrowRight size={17} weight="regular" aria-hidden="true" />
                 </Link>
                 <Link
+                  href={`/desain-kandang?jenis=${product.slug}`}
+                  className="btn btn-secondary"
+                >
+                  <Compass size={17} weight="duotone" aria-hidden="true" />
+                  <span>Desain kandangnya</span>
+                </Link>
+                <Link
                   href={`/panduan#${product.guide_key || "kenali-jenis"}`}
                   className="btn btn-secondary"
                 >
                   <BookOpenText size={17} weight="regular" aria-hidden="true" />
-                  <span>Panduan jenis ini</span>
+                  <span>Panduan</span>
                 </Link>
               </div>
             </div>

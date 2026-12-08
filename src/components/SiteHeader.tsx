@@ -18,6 +18,7 @@ export function SiteHeader() {
   const links = [
     { href: "/", label: "Beranda", active: pathname === "/" },
     { href: "/produk", label: "Katalog", active: pathname.startsWith("/produk") && !onPackage },
+    { href: "/desain-kandang", label: "Desain kandang", active: pathname === "/desain-kandang" },
     { href: "/paket", label: "Paket hemat", active: onPackage },
     { href: "/panduan", label: "Panduan", active: pathname === "/panduan" },
   ];

@@ -20,6 +20,7 @@ export function SiteFooter({ identity }: { identity: StudentIdentity }) {
           <nav className="footer-column" aria-label="Belanja dan perawatan">
             <h2>Belanja &amp; perawatan</h2>
             <Link href="/produk">Semua produk</Link>
+            <Link href="/desain-kandang">Desain kandang</Link>
             <Link href="/paket">Paket hemat</Link>
             <Link href="/panduan">Panduan perawatan</Link>
           </nav>
