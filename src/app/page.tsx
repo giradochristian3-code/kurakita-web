@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "@/components/Icons";
 import { HomeShowcase } from "@/components/HomeShowcase";
+import { SpeciesExplorer } from "@/components/SpeciesExplorer";
 import { listProducts } from "@/lib/db";
 import type { Product } from "@/lib/types";
 
@@ -58,6 +59,8 @@ export default async function HomePage({
       </section>
 
       <HomeShowcase products={products} catalogUnavailable={catalogUnavailable} />
+
+      <SpeciesExplorer dbProducts={products} />
 
       <section className="habitat-posters" aria-labelledby="habitat-heading">
         <div className="container">
