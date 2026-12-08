@@ -218,6 +218,28 @@ const EQUIPMENT_SEEDS: SeedProduct[] = [
     guide_key: "habitat",
     is_demo: false,
   },
+  {
+    slug: "alas-substrat-coco-husk-kura-kura-darat-500g",
+    name: "Alas Substrat Coco Husk Kura-kura Darat 500g",
+    category: "equipment",
+    price_rupiah: 45000,
+    description:
+      "Potongan sabut kelapa kering bersih untuk alas kandang kura-kura darat yang membantu menjaga kelembapan mikro dan kenyamanan berjalan.",
+    image_path: "/images/products/equip-coco-husk.jpg",
+    availability: "available",
+    species_name: null,
+    scientific_name: null,
+    size_note: null,
+    origin_note: null,
+    function_text:
+      "Menjadi alas dasar kandang kura-kura darat yang membantu menyerap kelembapan berlebih dan menjaga kebersihan lantai kandang.",
+    usage_text:
+      "Tebarkan merata di dasar kandang kering, bersihkan bagian yang kotor setiap hari, dan ganti seluruh alas secara berkala.",
+    compatibility_note:
+      "Cocok untuk kandang kura-kura darat seperti Sulcata, Pardalis, dan Red-foot; pastikan ukuran potongan tidak mudah tertelan hewan.",
+    guide_key: "habitat",
+    is_demo: false,
+  },
 ];
 
 const INITIAL_PRODUCTS: SeedProduct[] = [...SPECIES_SEEDS, ...EQUIPMENT_SEEDS];

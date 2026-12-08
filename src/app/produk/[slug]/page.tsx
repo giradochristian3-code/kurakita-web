@@ -45,16 +45,28 @@ export async function generateMetadata({
     if (!product) {
       return { title: "Produk tidak ditemukan" };
     }
+    const desc = product.description.slice(0, 155);
     return {
       title: product.name,
-      description: product.description.slice(0, 155),
+      description: desc,
+      openGraph: {
+        title: `${product.name} | KuraKita`,
+        description: desc,
+        images: product.image_path ? [product.image_path] : undefined,
+      },
     };
   } catch {
     const localSpecies = getSpeciesBySlug(slug)?.product;
     if (localSpecies) {
+      const desc = localSpecies.description.slice(0, 155);
       return {
         title: localSpecies.name,
-        description: localSpecies.description.slice(0, 155),
+        description: desc,
+        openGraph: {
+          title: `${localSpecies.name} | KuraKita`,
+          description: desc,
+          images: localSpecies.image_path ? [localSpecies.image_path] : undefined,
+        },
       };
     }
     return { title: "Detail produk" };
@@ -324,6 +336,47 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   </p>
                 </>
               )}
+            </div>
+
+            <div className="spec-block buyer-info-block">
+              <h2>Info pemesanan &amp; pengiriman</h2>
+              <ul className="buyer-info-list">
+                <li>
+                  <CheckCircle size={16} weight="duotone" aria-hidden="true" />
+                  <span>
+                    <strong>Konfirmasi stok &amp; foto terbaru:</strong>{" "}
+                    {isTurtle
+                      ? "Sebelum transaksi, KuraKita mengirimkan foto atau video individu kura-kura terbaru lewat WhatsApp"
+                      : "Stok dan kecocokan ukuran alat dengan kandang atau akuarium dikonfirmasi terlebih dahulu lewat WhatsApp"}
+                  </span>
+                </li>
+                <li>
+                  <CheckCircle size={16} weight="duotone" aria-hidden="true" />
+                  <span>
+                    <strong>Pengiriman aman:</strong>{" "}
+                    {isTurtle
+                      ? "Hewan hidup dikirim memakai kurir instan atau layanan khusus pengiriman hewan (bukan paket ekspedisi reguler) dan jadwalnya disepakati bersama"
+                      : "Perlengkapan dikirim dengan kemasan pelindung melalui ekspedisi standar atau kurir instan sesuai lokasi Anda"}
+                  </span>
+                </li>
+                <li>
+                  <CheckCircle size={16} weight="duotone" aria-hidden="true" />
+                  <span>
+                    <strong>Cek kesiapan ruang:</strong>{" "}
+                    Pastikan ukuran kandang atau akuarium sudah sesuai lewat{" "}
+                    <Link
+                      href={
+                        speciesEntry
+                          ? `/desain-kandang?jenis=${speciesEntry.product.slug}`
+                          : "/desain-kandang"
+                      }
+                    >
+                      Desain Kandang 2D
+                    </Link>{" "}
+                    sebelum hewan tiba
+                  </span>
+                </li>
+              </ul>
             </div>
 
             <div className="spec-block related-guide">

@@ -27,12 +27,27 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://kurakita-web.vercel.app"),
   title: {
     default: "KuraKita | Kura-kura Darat, Air, dan Perlengkapan Habitat",
     template: "%s | KuraKita",
   },
   description:
-    "Katalog kura-kura air dan perlengkapan habitat, disertai panduan menyiapkan perawatan kura-kura darat maupun air. Tanyakan produk melalui WhatsApp.",
+    "Katalog 12 jenis kura-kura darat dan air, paket hemat, perancang kandang 2D, perlengkapan habitat, serta panduan perawatan. Konsultasi dan pemesanan langsung lewat WhatsApp.",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "KuraKita",
+    title: "KuraKita | Kura-kura Darat, Air, dan Perlengkapan Habitat",
+    description:
+      "Pilih 12 jenis kura-kura darat & air, rancang ukuran kandang 2D sesuai lahanmu, dan pesan perlengkapan habitat langsung lewat WhatsApp.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "KuraKita | Kura-kura Darat, Air, dan Perlengkapan Habitat",
+    description:
+      "Katalog kura-kura darat & air, desain kandang 2D, paket hemat, dan panduan perawatan.",
+  },
 };
 
 export default function RootLayout({
