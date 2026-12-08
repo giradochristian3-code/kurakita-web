@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import {
   clampItemToBounds,
   type HabitatType,
@@ -23,83 +24,401 @@ interface HabitatScene3DProps {
   onMoveItem: (id: string, xCm: number, yCm: number) => void;
 }
 
-const SCALE = 0.01; // 100 cm = 1.0 Three.js world unit
+const SCALE = 0.01; // 100 cm = 1.0 world unit
 
-function createSubstrateTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = "#8a623c";
-    ctx.fillRect(0, 0, 256, 256);
-    const tones = ["#704c2c", "#9e744b", "#5c3d22", "#b1875d", "#6a4829"];
-    for (let i = 0; i < 950; i += 1) {
-      ctx.fillStyle = tones[i % tones.length];
-      const x = (i * 73) % 256;
-      const y = (i * 137) % 256;
-      const w = 2 + (i % 6);
-      const h = 1 + ((i * 3) % 4);
-      ctx.fillRect(x, y, w, h);
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 2);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+// Deterministic pseudo-random helper so procedural textures/rocks never flicker on re-render
+function seeded(i: number): number {
+  const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
 }
 
-function createPebbleTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = "#b8ab96";
-    ctx.fillRect(0, 0, 256, 256);
-    const tones = ["#9c8f7b", "#c9bea9", "#7e7568", "#dcd2c0", "#8e8474"];
-    for (let i = 0; i < 340; i += 1) {
+function createSubstrateTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const colorCanvas = document.createElement("canvas");
+  const bumpCanvas = document.createElement("canvas");
+  colorCanvas.width = bumpCanvas.width = 512;
+  colorCanvas.height = bumpCanvas.height = 512;
+  const ctx = colorCanvas.getContext("2d");
+  const bCtx = bumpCanvas.getContext("2d");
+
+  if (ctx && bCtx) {
+    ctx.fillStyle = "#6e4d2e";
+    ctx.fillRect(0, 0, 512, 512);
+    bCtx.fillStyle = "#7a7a7a";
+    bCtx.fillRect(0, 0, 512, 512);
+
+    const chips = ["#593b21", "#7e5936", "#4b311b", "#926a43", "#644427", "#a07a52"];
+    for (let i = 0; i < 2600; i += 1) {
+      const x = seeded(i * 3 + 1) * 512;
+      const y = seeded(i * 3 + 2) * 512;
+      const w = 3 + seeded(i * 5 + 3) * 11;
+      const h = 2 + seeded(i * 5 + 4) * 5;
+      const rot = seeded(i * 7) * Math.PI;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.fillStyle = chips[i % chips.length];
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.restore();
+
+      bCtx.save();
+      bCtx.translate(x, y);
+      bCtx.rotate(rot);
+      const shade = Math.round(90 + seeded(i * 11) * 145);
+      bCtx.fillStyle = `rgb(${shade},${shade},${shade})`;
+      bCtx.fillRect(-w / 2, -h / 2, w, h);
+      bCtx.restore();
+    }
+  }
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  const bump = new THREE.CanvasTexture(bumpCanvas);
+  for (const t of [map, bump]) {
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 2);
+  }
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bump };
+}
+
+function createPebbleTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const colorCanvas = document.createElement("canvas");
+  const bumpCanvas = document.createElement("canvas");
+  colorCanvas.width = bumpCanvas.width = 512;
+  colorCanvas.height = bumpCanvas.height = 512;
+  const ctx = colorCanvas.getContext("2d");
+  const bCtx = bumpCanvas.getContext("2d");
+
+  if (ctx && bCtx) {
+    ctx.fillStyle = "#a69a86";
+    ctx.fillRect(0, 0, 512, 512);
+    bCtx.fillStyle = "#505050";
+    bCtx.fillRect(0, 0, 512, 512);
+
+    const tones = ["#8f8371", "#beb29d", "#746b5e", "#cfc4b1", "#655e53", "#9b907f"];
+    for (let i = 0; i < 650; i += 1) {
+      const x = seeded(i * 4 + 1) * 512;
+      const y = seeded(i * 4 + 2) * 512;
+      const rx = 5 + seeded(i * 4 + 3) * 11;
+      const ry = 4 + seeded(i * 4 + 4) * 8;
+      const rot = seeded(i * 9) * Math.PI;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
       ctx.fillStyle = tones[i % tones.length];
-      const x = (i * 53) % 256;
-      const y = (i * 97) % 256;
-      const rx = 3 + (i % 7);
-      const ry = 2 + ((i * 5) % 5);
       ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, (i % 6) * 0.5, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      ctx.beginPath();
+      ctx.ellipse(-rx * 0.22, -ry * 0.22, rx * 0.45, ry * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      bCtx.save();
+      bCtx.translate(x, y);
+      bCtx.rotate(rot);
+      const grad = bCtx.createRadialGradient(0, 0, 1, 0, 0, rx);
+      grad.addColorStop(0, "#ededed");
+      grad.addColorStop(1, "#555555");
+      bCtx.fillStyle = grad;
+      bCtx.beginPath();
+      bCtx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      bCtx.fill();
+      bCtx.restore();
+    }
+  }
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  const bump = new THREE.CanvasTexture(bumpCanvas);
+  for (const t of [map, bump]) {
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 2);
+  }
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bump };
+}
+
+function createWoodTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const colorCanvas = document.createElement("canvas");
+  const bumpCanvas = document.createElement("canvas");
+  colorCanvas.width = bumpCanvas.width = 512;
+  colorCanvas.height = bumpCanvas.height = 256;
+  const ctx = colorCanvas.getContext("2d");
+  const bCtx = bumpCanvas.getContext("2d");
+
+  if (ctx && bCtx) {
+    ctx.fillStyle = "#9d7047";
+    ctx.fillRect(0, 0, 512, 256);
+    bCtx.fillStyle = "#808080";
+    bCtx.fillRect(0, 0, 512, 256);
+
+    for (let y = 0; y < 256; y += 2) {
+      const wave = Math.sin(y * 0.14) * 14;
+      const dark = Math.floor(seeded(y * 7) * 28);
+      ctx.fillStyle = `rgb(${155 - dark}, ${110 - Math.round(dark * 0.7)}, ${70 - Math.round(dark * 0.5)})`;
+      ctx.fillRect(0, y, 512, 2);
+
+      const g = 115 + Math.round(wave);
+      bCtx.fillStyle = `rgb(${g},${g},${g})`;
+      bCtx.fillRect(0, y, 512, 2);
+    }
+
+    // Subtle horizontal plank seam
+    ctx.fillStyle = "rgba(56, 34, 15, 0.34)";
+    ctx.fillRect(0, 126, 512, 3);
+    bCtx.fillStyle = "#202020";
+    bCtx.fillRect(0, 126, 512, 3);
+  }
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  const bump = new THREE.CanvasTexture(bumpCanvas);
+  for (const t of [map, bump]) {
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 1);
+  }
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bump };
+}
+
+function createSlateTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const colorCanvas = document.createElement("canvas");
+  const bumpCanvas = document.createElement("canvas");
+  colorCanvas.width = bumpCanvas.width = 256;
+  colorCanvas.height = bumpCanvas.height = 256;
+  const ctx = colorCanvas.getContext("2d");
+  const bCtx = bumpCanvas.getContext("2d");
+
+  if (ctx && bCtx) {
+    ctx.fillStyle = "#535452";
+    ctx.fillRect(0, 0, 256, 256);
+    bCtx.fillStyle = "#808080";
+    bCtx.fillRect(0, 0, 256, 256);
+
+    for (let i = 0; i < 420; i += 1) {
+      const x = seeded(i * 3 + 1) * 256;
+      const y = seeded(i * 3 + 2) * 256;
+      const w = 12 + seeded(i * 3 + 3) * 44;
+      const h = 4 + seeded(i * 5) * 14;
+      const v = Math.round(66 + seeded(i * 13) * 34);
+      ctx.fillStyle = `rgba(${v},${v + 1},${v - 1},0.35)`;
+      ctx.fillRect(x, y, w, h);
+
+      const bv = Math.round(70 + seeded(i * 17) * 120);
+      bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.4)`;
+      bCtx.fillRect(x, y, w, h);
+    }
+  }
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  const bump = new THREE.CanvasTexture(bumpCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bump };
+}
+
+function createBarkTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const colorCanvas = document.createElement("canvas");
+  const bumpCanvas = document.createElement("canvas");
+  colorCanvas.width = bumpCanvas.width = 256;
+  colorCanvas.height = bumpCanvas.height = 256;
+  const ctx = colorCanvas.getContext("2d");
+  const bCtx = bumpCanvas.getContext("2d");
+
+  if (ctx && bCtx) {
+    ctx.fillStyle = "#5b3e26";
+    ctx.fillRect(0, 0, 256, 256);
+    bCtx.fillStyle = "#707070";
+    bCtx.fillRect(0, 0, 256, 256);
+
+    for (let x = 0; x < 256; x += 3) {
+      const ridge = seeded(x * 11) > 0.45;
+      ctx.fillStyle = ridge ? "#6e4d30" : "#3f2917";
+      ctx.fillRect(x, 0, 2 + Math.floor(seeded(x * 5) * 3), 256);
+      bCtx.fillStyle = ridge ? "#d4d4d4" : "#343434";
+      bCtx.fillRect(x, 0, 2, 256);
+    }
+  }
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  const bump = new THREE.CanvasTexture(bumpCanvas);
+  for (const t of [map, bump]) {
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 2);
+  }
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bump };
+}
+
+function createShellTexture(habitat: HabitatType): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = habitat === "land" ? "#4e361c" : "#223724";
+    ctx.fillRect(0, 0, 256, 256);
+
+    const cols = 5;
+    const rows = 4;
+    const cw = 256 / cols;
+    const ch = 256 / rows;
+
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        const cx = (c + (r % 2 === 0 ? 0.5 : 0)) * cw;
+        const cy = (r + 0.5) * ch;
+        const rad = cw * 0.44;
+        const grad = ctx.createRadialGradient(cx, cy, rad * 0.12, cx, cy, rad);
+        if (habitat === "land") {
+          grad.addColorStop(0, "#d8b06c");
+          grad.addColorStop(0.55, "#b38343");
+          grad.addColorStop(0.88, "#5c3f1e");
+          grad.addColorStop(1, "#3d2812");
+        } else {
+          grad.addColorStop(0, "#5c7c48");
+          grad.addColorStop(0.65, "#3b5835");
+          grad.addColorStop(0.92, "#1f3320");
+          grad.addColorStop(1, "#162417");
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k += 1) {
+          const ang = (k / 6) * Math.PI * 2 + Math.PI / 6;
+          const px = cx + Math.cos(ang) * rad;
+          const py = cy + Math.sin(ang) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = habitat === "land" ? "#3b2711" : "#152315";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
     }
   }
   const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 2);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-function createWoodTexture(): THREE.CanvasTexture {
+function createCausticsTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
-  canvas.height = 128;
+  canvas.height = 256;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#a5794d";
-    ctx.fillRect(0, 0, 256, 128);
-    for (let y = 0; y < 128; y += 3) {
-      ctx.fillStyle = y % 6 === 0 ? "rgba(85, 52, 24, 0.14)" : "rgba(235, 205, 165, 0.08)";
-      ctx.fillRect(0, y, 256, 2);
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.strokeStyle = "rgba(210, 248, 255, 0.24)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 36; i += 1) {
+      const cx = seeded(i * 3 + 1) * 256;
+      const cy = seeded(i * 3 + 2) * 256;
+      const r = 14 + seeded(i * 3 + 3) * 26;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r, r * 0.65, seeded(i * 7) * Math.PI, 0, Math.PI * 2);
+      ctx.stroke();
     }
-    ctx.fillStyle = "rgba(70, 44, 20, 0.22)";
-    ctx.fillRect(0, 62, 256, 2);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 1);
+  tex.repeat.set(2, 2);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+function createThermometerDisplayTexture(habitat: HabitatType): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 160;
+  canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#c8d7c0";
+    ctx.fillRect(0, 0, 160, 96);
+    ctx.strokeStyle = "#8a9984";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, 152, 88);
+    ctx.fillStyle = "#1c241b";
+    ctx.font = "bold 40px Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(habitat === "land" ? "31.4°C" : "27.8°C", 80, 44);
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillStyle = "#394737";
+    ctx.fillText(habitat === "land" ? "RH 58%" : "AIR OK", 80, 76);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createOrganicRock(
+  rx: number,
+  ry: number,
+  rz: number,
+  seedOffset: number,
+  mat: THREE.Material
+): THREE.Mesh {
+  const geo = new THREE.IcosahedronGeometry(1, 2);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i += 1) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    const noise =
+      0.86 +
+      0.24 * Math.sin(vx * 3.1 + seedOffset) * Math.cos(vz * 2.7 - seedOffset) +
+      0.08 * Math.sin(vy * 5.2 + seedOffset * 1.7);
+    const flatBottom = vy < -0.35 ? -0.35 : vy;
+    pos.setXYZ(i, vx * rx * noise, flatBottom * ry * noise, vz * rz * noise);
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function createPlantCluster(isAquatic: boolean, seedOffset: number): THREE.Group {
+  const plant = new THREE.Group();
+  const leafCount = isAquatic ? 8 : 6;
+  const baseColor = isAquatic ? 0x2f6b3e : 0x5c7c46;
+  const tipColor = isAquatic ? 0x458b4e : 0x7a9957;
+
+  for (let i = 0; i < leafCount; i += 1) {
+    const ang = (i / leafCount) * Math.PI * 2 + seeded(seedOffset + i) * 0.4;
+    const h = (isAquatic ? 0.11 : 0.065) + seeded(seedOffset + i * 3) * (isAquatic ? 0.09 : 0.035);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(Math.cos(ang) * 0.025, h * 0.55, Math.sin(ang) * 0.025),
+      new THREE.Vector3(Math.cos(ang) * 0.06, h, Math.sin(ang) * 0.06),
+    ]);
+    const stem = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 6, 0.004, 5, false),
+      new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.72 })
+    );
+    plant.add(stem);
+
+    const blade = new THREE.Mesh(
+      new THREE.SphereGeometry(isAquatic ? 0.022 : 0.018, 8, 6),
+      new THREE.MeshStandardMaterial({
+        color: i % 2 === 0 ? baseColor : tipColor,
+        roughness: 0.62,
+      })
+    );
+    blade.scale.set(1.5, 0.28, 0.78);
+    blade.position.set(Math.cos(ang) * 0.055, h, Math.sin(ang) * 0.055);
+    blade.rotation.y = -ang;
+    blade.rotation.z = 0.35;
+    blade.castShadow = true;
+    plant.add(blade);
+  }
+  return plant;
 }
 
 function disposeObject3D(root: THREE.Object3D) {
@@ -113,6 +432,7 @@ function disposeObject3D(root: THREE.Object3D) {
       for (const mat of mats) {
         const stdMat = mat as THREE.MeshStandardMaterial;
         if (stdMat.map) stdMat.map.dispose();
+        if (stdMat.bumpMap) stdMat.bumpMap.dispose();
         mat.dispose();
       }
     }
@@ -131,7 +451,7 @@ function buildEquipmentMesh(
 
   const w = Math.max(0.08, item.widthCm * SCALE);
   const d = Math.max(0.08, item.heightCm * SCALE);
-  const floorY = 0.02;
+  const floorY = 0.022;
 
   const addPart = (mesh: THREE.Object3D) => {
     mesh.userData.itemId = item.id;
@@ -140,55 +460,82 @@ function buildEquipmentMesh(
     group.add(mesh);
   };
 
-  // Invisible hit pad so small lamps/sensors are easy to click & drag in 3D
+  // Invisible hit pad so lamps/sensors are effortless to grab in 3D
   const hitPad = new THREE.Mesh(
-    new THREE.BoxGeometry(w, Math.max(0.12, wallHeight * 0.55), d),
+    new THREE.BoxGeometry(w, Math.max(0.14, wallHeight * 0.58), d),
     new THREE.MeshBasicMaterial({ visible: false })
   );
-  hitPad.position.y = floorY + Math.max(0.06, wallHeight * 0.27);
+  hitPad.position.y = floorY + Math.max(0.07, wallHeight * 0.29);
   hitPad.userData.itemId = item.id;
   group.add(hitPad);
 
   switch (item.kind) {
     case "basking_lamp": {
-      const lampY = wallHeight + 0.05;
-      // Overhead dome reflector
-      const dome = new THREE.Mesh(
-        new THREE.ConeGeometry(Math.min(w, d) * 0.44, 0.11, 20),
-        new THREE.MeshStandardMaterial({ color: 0x262320, roughness: 0.45, metalness: 0.35 })
-      );
-      dome.position.y = lampY;
-      addPart(dome);
+      const lampY = wallHeight + 0.055;
+      const radius = Math.min(w, d) * 0.42;
 
-      // Warm glowing bulb inside dome
-      const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(Math.min(w, d) * 0.19, 14, 14),
+      // Lathe-turned realistic reptile bell dome reflector
+      const domeProfile = [
+        new THREE.Vector2(0.018, 0.11),
+        new THREE.Vector2(0.032, 0.095),
+        new THREE.Vector2(radius * 0.52, 0.068),
+        new THREE.Vector2(radius * 0.88, 0.025),
+        new THREE.Vector2(radius, 0),
+      ];
+      const dome = new THREE.Mesh(
+        new THREE.LatheGeometry(domeProfile, 28),
         new THREE.MeshStandardMaterial({
-          color: 0xffd185,
-          emissive: 0xff9f38,
-          emissiveIntensity: 1.4,
-          roughness: 0.2,
+          color: 0x22201e,
+          roughness: 0.34,
+          metalness: 0.62,
+          side: THREE.DoubleSide,
         })
       );
-      bulb.position.y = lampY - 0.04;
+      dome.position.y = lampY - 0.03;
+      addPart(dome);
+
+      // Ceramic ventilated socket collar on top
+      const collar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.024, 0.028, 0.036, 16),
+        new THREE.MeshStandardMaterial({ color: 0x45413d, roughness: 0.5, metalness: 0.45 })
+      );
+      collar.position.y = lampY + 0.095;
+      addPart(collar);
+
+      // Curved metallic gooseneck arm arching from dome top
+      const armCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, lampY + 0.11, 0),
+        new THREE.Vector3(-0.02, lampY + 0.16, -0.055),
+        new THREE.Vector3(-0.04, wallHeight + 0.05, -0.115),
+        new THREE.Vector3(-0.04, wallHeight - 0.02, -0.115),
+      ]);
+      const arm = new THREE.Mesh(
+        new THREE.TubeGeometry(armCurve, 18, 0.007, 8, false),
+        new THREE.MeshStandardMaterial({ color: 0x2f2d2a, metalness: 0.72, roughness: 0.32 })
+      );
+      addPart(arm);
+
+      // Warm glowing basking bulb inside dome
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(radius * 0.38, 16, 16),
+        new THREE.MeshStandardMaterial({
+          color: 0xffe4ad,
+          emissive: 0xffa63d,
+          emissiveIntensity: 1.65,
+          roughness: 0.15,
+        })
+      );
+      bulb.position.y = lampY + 0.005;
       addPart(bulb);
 
-      // Support stem
-      const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.008, 0.09, 10),
-        new THREE.MeshStandardMaterial({ color: 0x3b3632, metalness: 0.5, roughness: 0.4 })
-      );
-      stem.position.y = lampY + 0.07;
-      addPart(stem);
-
-      // Soft warm translucent light cone reaching floor/dock
-      const coneH = Math.max(0.14, lampY - floorY - 0.03);
+      // Soft warm light cone reaching basking zone
+      const coneH = Math.max(0.14, lampY - floorY - 0.02);
       const beam = new THREE.Mesh(
-        new THREE.ConeGeometry(Math.min(w, d) * 0.58, coneH, 20, 1, true),
+        new THREE.ConeGeometry(radius * 1.45, coneH, 24, 1, true),
         new THREE.MeshBasicMaterial({
-          color: 0xffc66d,
+          color: 0xffc66e,
           transparent: true,
-          opacity: 0.14,
+          opacity: 0.11,
           side: THREE.DoubleSide,
           depthWrite: false,
         })
@@ -197,102 +544,167 @@ function buildEquipmentMesh(
       beam.userData.itemId = item.id;
       group.add(beam);
 
-      // Subtle floor warm marker disc
       const spot = new THREE.Mesh(
-        new THREE.CircleGeometry(Math.min(w, d) * 0.45, 24),
+        new THREE.CircleGeometry(radius * 1.15, 28),
         new THREE.MeshBasicMaterial({
           color: 0xf7b955,
           transparent: true,
-          opacity: 0.22,
+          opacity: 0.18,
           depthWrite: false,
         })
       );
       spot.rotation.x = -Math.PI / 2;
-      spot.position.y = (habitat === "water" ? waterHeight : floorY) + 0.005;
+      spot.position.y = (habitat === "water" ? waterHeight : floorY) + 0.006;
       spot.userData.itemId = item.id;
       group.add(spot);
       break;
     }
 
     case "uvb_lamp": {
-      const barY = wallHeight + 0.03;
-      const barLen = Math.max(w, d) * 0.92;
+      const barY = wallHeight + 0.032;
+      const barLen = Math.max(w, d) * 0.94;
       const isRotated = d > w;
+
+      const hoodMat = new THREE.MeshStandardMaterial({
+        color: 0x2b2a2f,
+        roughness: 0.32,
+        metalness: 0.65,
+      });
       const hood = new THREE.Mesh(
-        new THREE.BoxGeometry(isRotated ? 0.065 : barLen, 0.035, isRotated ? barLen : 0.065),
-        new THREE.MeshStandardMaterial({ color: 0x2d2b30, roughness: 0.4, metalness: 0.4 })
+        new THREE.BoxGeometry(isRotated ? 0.068 : barLen, 0.032, isRotated ? barLen : 0.068),
+        hoodMat
       );
       hood.position.y = barY;
       addPart(hood);
 
+      // Side end-caps / stand brackets
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x525259, metalness: 0.5, roughness: 0.4 });
+      for (const side of [-1, 1]) {
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(isRotated ? 0.074 : 0.018, 0.044, isRotated ? 0.018 : 0.074),
+          capMat
+        );
+        cap.position.set(
+          isRotated ? 0 : side * (barLen * 0.49),
+          barY - 0.008,
+          isRotated ? side * (barLen * 0.49) : 0
+        );
+        addPart(cap);
+      }
+
+      // Glowing T5 UVB cylinder tube
       const tube = new THREE.Mesh(
-        new THREE.BoxGeometry(isRotated ? 0.03 : barLen * 0.88, 0.014, isRotated ? barLen * 0.88 : 0.03),
+        new THREE.CylinderGeometry(0.009, 0.009, barLen * 0.88, 12),
         new THREE.MeshStandardMaterial({
-          color: 0xe6e0ff,
-          emissive: 0x9b86ff,
-          emissiveIntensity: 1.25,
-          roughness: 0.2,
+          color: 0xf0edff,
+          emissive: 0x9f8cff,
+          emissiveIntensity: 1.4,
+          roughness: 0.18,
         })
       );
-      tube.position.y = barY - 0.022;
+      tube.rotation.z = Math.PI / 2;
+      if (isRotated) tube.rotation.y = Math.PI / 2;
+      tube.position.y = barY - 0.02;
       addPart(tube);
 
       const glow = new THREE.Mesh(
-        new THREE.PlaneGeometry(isRotated ? 0.1 : barLen * 0.9, isRotated ? barLen * 0.9 : 0.1),
+        new THREE.PlaneGeometry(isRotated ? 0.11 : barLen * 0.9, isRotated ? barLen * 0.9 : 0.11),
         new THREE.MeshBasicMaterial({
           color: 0xbba9ff,
           transparent: true,
-          opacity: 0.16,
+          opacity: 0.13,
           depthWrite: false,
         })
       );
       glow.rotation.x = -Math.PI / 2;
-      glow.position.y = (habitat === "water" ? waterHeight : floorY) + 0.006;
+      glow.position.y = (habitat === "water" ? waterHeight : floorY) + 0.007;
       glow.userData.itemId = item.id;
       group.add(glow);
       break;
     }
 
     case "hideout": {
-      const radius = Math.min(w, d) * 0.48;
+      const barkTex = createBarkTextures();
+      const barkMat = new THREE.MeshStandardMaterial({
+        map: barkTex.map,
+        bumpMap: barkTex.bump,
+        bumpScale: 0.018,
+        roughness: 0.92,
+      });
+
+      const radius = Math.min(w, d) * 0.46;
       const len = Math.max(w, d) * 0.92;
       const isZLong = d > w;
-      const barkMat = new THREE.MeshStandardMaterial({ color: 0x6f4d30, roughness: 0.9 });
-      const arch = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius * 1.05, len, 16, 1, false, 0, Math.PI),
-        barkMat
-      );
-      arch.rotation.z = Math.PI / 2;
-      if (isZLong) {
-        arch.rotation.y = Math.PI / 2;
+
+      // Sculpted organic hollow cork-bark tunnel
+      const archGeo = new THREE.CylinderGeometry(radius, radius * 1.08, len, 20, 6, true, 0, Math.PI);
+      const pos = archGeo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i += 1) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const crag = 1 + 0.07 * Math.sin(vy * 22 + vx * 14);
+        pos.setXYZ(i, vx * crag, vy, vz * crag);
       }
+      archGeo.computeVertexNormals();
+      const arch = new THREE.Mesh(archGeo, barkMat);
+      arch.material.side = THREE.DoubleSide;
+      arch.rotation.z = Math.PI / 2;
+      if (isZLong) arch.rotation.y = Math.PI / 2;
       arch.position.y = floorY;
       addPart(arch);
 
-      const darkInner = new THREE.Mesh(
-        new THREE.BoxGeometry(isZLong ? radius * 1.3 : len * 0.86, radius * 0.65, isZLong ? len * 0.86 : radius * 1.3),
-        new THREE.MeshStandardMaterial({ color: 0x261a11, roughness: 1 })
+      // Shadowed interior floor
+      const shadowInner = new THREE.Mesh(
+        new THREE.PlaneGeometry(isZLong ? radius * 1.6 : len * 0.88, isZLong ? len * 0.88 : radius * 1.6),
+        new THREE.MeshBasicMaterial({ color: 0x1d130a, transparent: true, opacity: 0.72 })
       );
-      darkInner.position.y = floorY + radius * 0.32;
-      addPart(darkInner);
+      shadowInner.rotation.x = -Math.PI / 2;
+      shadowInner.position.y = floorY + 0.003;
+      group.add(shadowInner);
+
+      // Subtle moss tuft on top of bark cave
+      const moss = createOrganicRock(radius * 0.4, 0.016, radius * 0.28, 7, new THREE.MeshStandardMaterial({
+        color: 0x4d6b38,
+        roughness: 0.95,
+      }));
+      moss.position.set(len * 0.14, floorY + radius * 0.98, 0);
+      addPart(moss);
       break;
     }
 
     case "food_dish": {
       const r = Math.min(w, d) * 0.45;
-      const dish = new THREE.Mesh(
-        new THREE.CylinderGeometry(r, r * 0.86, 0.028, 22),
-        new THREE.MeshStandardMaterial({ color: 0xb76c45, roughness: 0.65 })
+      // Lathe-turned glazed terracotta shallow bowl
+      const bowlPoints = [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(r * 0.78, 0),
+        new THREE.Vector2(r, 0.026),
+        new THREE.Vector2(r * 0.9, 0.028),
+        new THREE.Vector2(r * 0.72, 0.008),
+        new THREE.Vector2(0, 0.007),
+      ];
+      const bowl = new THREE.Mesh(
+        new THREE.LatheGeometry(bowlPoints, 28),
+        new THREE.MeshStandardMaterial({ color: 0xb66942, roughness: 0.45, metalness: 0.05 })
       );
-      dish.position.y = floorY + 0.014;
-      addPart(dish);
+      bowl.position.y = floorY;
+      addPart(bowl);
 
-      const leafMat = new THREE.MeshStandardMaterial({ color: 0x4c7f3b, roughness: 0.8 });
-      for (let i = 0; i < 5; i += 1) {
-        const angle = (i / 5) * Math.PI * 2;
-        const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.22, 0), leafMat);
-        leaf.scale.set(1.2, 0.45, 0.9);
-        leaf.position.set(Math.cos(angle) * r * 0.32, floorY + 0.032, Math.sin(angle) * r * 0.32);
+      // Sculpted fresh leafy greens & orange squash/carrot bits
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x457d34, roughness: 0.7 });
+      const brightLeafMat = new THREE.MeshStandardMaterial({ color: 0x6ba147, roughness: 0.68 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0xd9742b, roughness: 0.55 });
+      for (let i = 0; i < 8; i += 1) {
+        const ang = (i / 8) * Math.PI * 2;
+        const dist = (i % 2 === 0 ? 0.25 : 0.44) * r;
+        const leaf = new THREE.Mesh(
+          new THREE.SphereGeometry(r * 0.18, 8, 6),
+          i === 2 || i === 6 ? accentMat : i % 2 === 0 ? leafMat : brightLeafMat
+        );
+        leaf.scale.set(1.35, 0.32, 0.85);
+        leaf.position.set(Math.cos(ang) * dist, floorY + 0.017 + (i % 3) * 0.003, Math.sin(ang) * dist);
+        leaf.rotation.y = ang;
         addPart(leaf);
       }
       break;
@@ -300,138 +712,237 @@ function buildEquipmentMesh(
 
     case "soak_dish": {
       const r = Math.min(w, d) * 0.47;
-      const rim = new THREE.Mesh(
-        new THREE.CylinderGeometry(r, r * 0.92, 0.036, 24),
-        new THREE.MeshStandardMaterial({ color: 0x807970, roughness: 0.78 })
-      );
-      rim.position.y = floorY + 0.018;
-      addPart(rim);
-
-      const water = new THREE.Mesh(
-        new THREE.CylinderGeometry(r * 0.84, r * 0.84, 0.01, 24),
+      const slateTex = createSlateTextures();
+      // Contoured stepped stone soaking basin
+      const basinPoints = [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(r * 0.9, 0),
+        new THREE.Vector2(r, 0.036),
+        new THREE.Vector2(r * 0.88, 0.038),
+        new THREE.Vector2(r * 0.76, 0.014),
+        new THREE.Vector2(0, 0.011),
+      ];
+      const basin = new THREE.Mesh(
+        new THREE.LatheGeometry(basinPoints, 28),
         new THREE.MeshStandardMaterial({
-          color: 0x5fb0bd,
-          roughness: 0.15,
-          metalness: 0.1,
-          transparent: true,
-          opacity: 0.85,
+          map: slateTex.map,
+          bumpMap: slateTex.bump,
+          bumpScale: 0.008,
+          roughness: 0.72,
         })
       );
-      water.position.y = floorY + 0.034;
+      basin.position.y = floorY;
+      addPart(basin);
+
+      const water = new THREE.Mesh(
+        new THREE.CylinderGeometry(r * 0.83, r * 0.83, 0.006, 28),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x6ac0cd,
+          roughness: 0.08,
+          metalness: 0.05,
+          transmission: 0.45,
+          transparent: true,
+          opacity: 0.82,
+        })
+      );
+      water.position.y = floorY + 0.028;
       addPart(water);
       break;
     }
 
     case "stone_decor": {
-      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x73706a, roughness: 0.88 });
-      const baseRock = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.48, 0.035, 9), stoneMat);
-      baseRock.scale.set(1, 1, d / w);
-      baseRock.position.y = floorY + 0.018;
-      addPart(baseRock);
+      const slateTex = createSlateTextures();
+      const stoneMat = new THREE.MeshStandardMaterial({
+        map: slateTex.map,
+        bumpMap: slateTex.bump,
+        bumpScale: 0.014,
+        roughness: 0.84,
+      });
+      const rock1 = createOrganicRock(w * 0.44, 0.044, d * 0.42, 2.3, stoneMat);
+      rock1.position.set(-w * 0.08, floorY + 0.016, 0.01);
+      addPart(rock1);
 
-      const topRock = new THREE.Mesh(
-        new THREE.CylinderGeometry(w * 0.26, w * 0.32, 0.025, 8),
-        new THREE.MeshStandardMaterial({ color: 0x8a857c, roughness: 0.84 })
-      );
-      topRock.position.set(w * 0.08, floorY + 0.044, -d * 0.06);
-      addPart(topRock);
+      const rock2 = createOrganicRock(w * 0.28, 0.036, d * 0.26, 8.1, stoneMat);
+      rock2.position.set(w * 0.2, floorY + 0.014, -d * 0.14);
+      addPart(rock2);
+
+      const flatSlate = createOrganicRock(w * 0.25, 0.022, d * 0.25, 14.5, stoneMat);
+      flatSlate.position.set(-w * 0.05, floorY + 0.046, -0.01);
+      addPart(flatSlate);
       break;
     }
 
     case "thermometer": {
-      const stand = new THREE.Mesh(
-        new THREE.BoxGeometry(0.065, 0.055, 0.018),
-        new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.4 })
+      const displayTex = createThermometerDisplayTexture(habitat);
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.072, 0.048, 0.016),
+        new THREE.MeshStandardMaterial({ color: 0x222224, roughness: 0.35, metalness: 0.25 })
       );
-      stand.position.y = wallHeight * 0.72;
-      addPart(stand);
+      body.position.y = wallHeight * 0.74;
+      addPart(body);
 
       const screen = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.052, 0.034),
-        new THREE.MeshBasicMaterial({ color: 0xd9e8d3 })
+        new THREE.PlaneGeometry(0.06, 0.036),
+        new THREE.MeshBasicMaterial({ map: displayTex })
       );
-      screen.position.set(0, wallHeight * 0.72, 0.011);
+      screen.position.set(0, wallHeight * 0.74, 0.009);
       addPart(screen);
 
+      // Curved natural probe cable dropping to floor/water
+      const cableCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, wallHeight * 0.74 - 0.022, 0),
+        new THREE.Vector3(0.012, wallHeight * 0.45, 0.018),
+        new THREE.Vector3(-0.008, wallHeight * 0.2, 0.012),
+        new THREE.Vector3(0, floorY + 0.025, 0.005),
+      ]);
       const wire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.003, 0.003, wallHeight * 0.65, 6),
-        new THREE.MeshStandardMaterial({ color: 0x1e1d1b })
+        new THREE.TubeGeometry(cableCurve, 16, 0.0032, 6, false),
+        new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.55 })
       );
-      wire.position.y = floorY + wallHeight * 0.34;
       addPart(wire);
+
+      // Metallic probe sensor tip
+      const probe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.005, 0.005, 0.026, 8),
+        new THREE.MeshStandardMaterial({ color: 0xb7bdc2, metalness: 0.85, roughness: 0.2 })
+      );
+      probe.position.set(0, floorY + 0.016, 0.005);
+      addPart(probe);
       break;
     }
 
     case "basking_dock": {
-      const dockH = habitat === "water" ? waterHeight + 0.032 : 0.075;
-      const slateMat = new THREE.MeshStandardMaterial({ color: 0x5c5b57, roughness: 0.85 });
+      const dockH = habitat === "water" ? waterHeight + 0.032 : 0.078;
+      const slateTex = createSlateTextures();
+      const slateMat = new THREE.MeshStandardMaterial({
+        map: slateTex.map,
+        bumpMap: slateTex.bump,
+        bumpScale: 0.016,
+        roughness: 0.86,
+      });
 
-      // Support pillars
-      const pillarGeom = new THREE.CylinderGeometry(0.018, 0.022, dockH - floorY, 10);
-      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x454440, roughness: 0.9 });
-      for (const sx of [-0.34, 0.34]) {
-        for (const sz of [-0.32, 0.32]) {
-          const p = new THREE.Mesh(pillarGeom, pillarMat);
-          p.position.set(sx * w, floorY + (dockH - floorY) * 0.5, sz * d);
-          addPart(p);
-        }
-      }
+      // Natural stacked river-stone base supports instead of boxy sticks
+      const leftSupport = createOrganicRock(w * 0.22, dockH * 0.58, d * 0.34, 4.2, slateMat);
+      leftSupport.position.set(-w * 0.24, floorY + dockH * 0.38, 0);
+      addPart(leftSupport);
 
-      // Raised slate deck
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.028, d * 0.92), slateMat);
-      deck.position.set(-w * 0.08, dockH, 0);
-      addPart(deck);
+      const rightSupport = createOrganicRock(w * 0.18, dockH * 0.54, d * 0.3, 9.7, slateMat);
+      rightSupport.position.set(w * 0.1, floorY + dockH * 0.36, -d * 0.06);
+      addPart(rightSupport);
 
-      // Sloped entry ramp going down into water
-      const rampLen = Math.hypot(w * 0.32, dockH - floorY - 0.04);
-      const ramp = new THREE.Mesh(
-        new THREE.BoxGeometry(rampLen, 0.018, d * 0.72),
-        new THREE.MeshStandardMaterial({ color: 0x6a6863, roughness: 0.88 })
-      );
-      ramp.position.set(w * 0.34, (dockH + floorY + 0.03) * 0.5, 0);
-      ramp.rotation.z = -Math.atan2(dockH - floorY - 0.03, w * 0.32);
+      // Beveled split-slate basking slab
+      const slab = createOrganicRock(w * 0.42, 0.032, d * 0.46, 12.1, slateMat);
+      slab.position.set(-w * 0.08, dockH, 0);
+      addPart(slab);
+
+      // Textured entry ramp dipping cleanly into water
+      const rampLen = Math.hypot(w * 0.34, dockH - floorY - 0.04);
+      const ramp = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.018, d * 0.64), slateMat);
+      ramp.position.set(w * 0.33, (dockH + floorY + 0.025) * 0.5, 0);
+      ramp.rotation.z = -Math.atan2(dockH - floorY - 0.035, w * 0.34);
       addPart(ramp);
+
+      // Small moss patch on dock corner
+      const dockMoss = createOrganicRock(0.038, 0.014, 0.03, 19.3, new THREE.MeshStandardMaterial({
+        color: 0x3d6d37,
+        roughness: 0.92,
+      }));
+      dockMoss.position.set(-w * 0.28, dockH + 0.018, -d * 0.24);
+      addPart(dockMoss);
       break;
     }
 
     case "water_filter": {
-      const fHeight = Math.min(wallHeight * 0.75, Math.max(0.16, waterHeight * 0.95));
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(Math.min(w, 0.1), fHeight, Math.min(d, 0.1)),
-        new THREE.MeshStandardMaterial({ color: 0x252629, roughness: 0.45, metalness: 0.25 })
-      );
-      body.position.y = floorY + fHeight * 0.5 + 0.02;
+      const fHeight = Math.min(wallHeight * 0.76, Math.max(0.17, waterHeight * 0.96));
+      const fW = Math.min(w, 0.088);
+      const fD = Math.min(d, 0.082);
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x222428,
+        roughness: 0.38,
+        metalness: 0.35,
+      });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(fW, fHeight, fD), bodyMat);
+      body.position.y = floorY + fHeight * 0.5 + 0.018;
       addPart(body);
 
-      const spout = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.011, 0.011, 0.055, 10),
-        new THREE.MeshStandardMaterial({ color: 0x3b3e42, roughness: 0.4 })
+      // Intake grille slats along lower front face
+      const slatMat = new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.8 });
+      for (let i = 0; i < 6; i += 1) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(fW * 0.76, 0.005, 0.004), slatMat);
+        slat.position.set(0, floorY + 0.045 + i * 0.012, fD * 0.5 + 0.001);
+        addPart(slat);
+      }
+
+      // Spray bar outflow nozzle
+      const nozzle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.009, 0.011, 0.068, 12),
+        new THREE.MeshStandardMaterial({ color: 0x3b3f46, roughness: 0.35, metalness: 0.45 })
       );
-      spout.rotation.z = Math.PI / 2;
-      spout.position.set(0.04, floorY + fHeight - 0.015, 0);
-      addPart(spout);
+      nozzle.rotation.z = Math.PI / 2;
+      nozzle.position.set(fW * 0.5 + 0.024, floorY + fHeight - 0.014, 0);
+      addPart(nozzle);
+
+      // Power cord curving cleanly over tank rim
+      const cordCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, floorY + fHeight + 0.018, 0),
+        new THREE.Vector3(0, wallHeight + 0.03, -0.025),
+        new THREE.Vector3(0, wallHeight - 0.01, -0.055),
+      ]);
+      const cord = new THREE.Mesh(
+        new THREE.TubeGeometry(cordCurve, 10, 0.0035, 6, false),
+        new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: 0.6 })
+      );
+      addPart(cord);
       break;
     }
 
     case "driftwood": {
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3e25, roughness: 0.92 });
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.022, 0.034, Math.max(w, d) * 0.9, 9),
-        woodMat
-      );
-      trunk.rotation.z = Math.PI / 2 - 0.16;
-      trunk.rotation.y = 0.25;
-      trunk.position.y = floorY + 0.05;
+      const barkTex = createBarkTextures();
+      const woodMat = new THREE.MeshStandardMaterial({
+        map: barkTex.map,
+        bumpMap: barkTex.bump,
+        bumpScale: 0.016,
+        roughness: 0.9,
+      });
+
+      const span = Math.max(w, d) * 0.95;
+      // Organic curved bogwood main root
+      const mainCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-span * 0.46, floorY + 0.02, 0.02),
+        new THREE.Vector3(-span * 0.14, floorY + 0.055, -0.025),
+        new THREE.Vector3(span * 0.18, floorY + 0.085, 0.015),
+        new THREE.Vector3(span * 0.45, floorY + 0.135, -0.01),
+      ]);
+      const trunk = new THREE.Mesh(new THREE.TubeGeometry(mainCurve, 22, 0.023, 10, false), woodMat);
       addPart(trunk);
 
-      const branch = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.012, 0.02, Math.max(w, d) * 0.5, 8),
-        woodMat
-      );
-      branch.rotation.z = 0.55;
-      branch.rotation.x = 0.3;
-      branch.position.set(w * 0.08, floorY + 0.095, d * 0.06);
+      // Secondary twisting branch
+      const subCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-span * 0.06, floorY + 0.056, -0.015),
+        new THREE.Vector3(span * 0.08, floorY + 0.115, 0.055),
+        new THREE.Vector3(span * 0.24, floorY + 0.165, 0.075),
+      ]);
+      const branch = new THREE.Mesh(new THREE.TubeGeometry(subCurve, 14, 0.013, 8, false), woodMat);
       addPart(branch);
+
+      // Lower anchor root
+      const rootCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-span * 0.18, floorY + 0.048, -0.01),
+        new THREE.Vector3(-span * 0.02, floorY + 0.026, -0.07),
+        new THREE.Vector3(span * 0.14, floorY + 0.018, -0.085),
+      ]);
+      const root = new THREE.Mesh(new THREE.TubeGeometry(rootCurve, 12, 0.011, 8, false), woodMat);
+      addPart(root);
+
+      // Lush Java moss / plant tuft growing on the driftwood fork
+      const mossTuft = createPlantCluster(habitat === "water", 31);
+      mossTuft.scale.setScalar(0.65);
+      mossTuft.position.set(-span * 0.06, floorY + 0.06, -0.01);
+      mossTuft.traverse((c) => {
+        c.userData.itemId = item.id;
+      });
+      group.add(mossTuft);
       break;
     }
   }
@@ -440,14 +951,14 @@ function buildEquipmentMesh(
   if (isSelected) {
     const ringGeo = new THREE.RingGeometry(
       Math.max(w, d) * 0.52,
-      Math.max(w, d) * 0.59,
-      32
+      Math.max(w, d) * 0.58,
+      36
     );
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0xa65c1b,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
     });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = -Math.PI / 2;
@@ -464,48 +975,112 @@ function buildTurtleModel(habitat: HabitatType, sizeTier: TurtleSizeTier): THREE
   const shellLenCm = sizeTier === "adult" ? 23 : sizeTier === "juvenile" ? 14 : 7.5;
   const s = shellLenCm * SCALE;
 
-  const shellColor = habitat === "land" ? 0x9b723f : 0x3b593c;
-  const skinColor = habitat === "land" ? 0xb09266 : 0x56704e;
+  const shellTex = createShellTexture(habitat);
+  const shellMat = new THREE.MeshStandardMaterial({
+    map: shellTex,
+    roughness: habitat === "land" ? 0.58 : 0.36,
+    metalness: 0.04,
+  });
 
-  const shell = new THREE.Mesh(
-    new THREE.SphereGeometry(s * 0.5, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
-    new THREE.MeshStandardMaterial({ color: shellColor, roughness: 0.65 })
+  // Sculpted domed carapace
+  const carapace = new THREE.Mesh(
+    new THREE.SphereGeometry(s * 0.5, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.54),
+    shellMat
   );
-  shell.scale.set(1.15, habitat === "land" ? 0.85 : 0.52, 0.86);
-  shell.castShadow = true;
-  shell.receiveShadow = true;
-  turtle.add(shell);
+  carapace.scale.set(1.18, habitat === "land" ? 0.86 : 0.48, 0.88);
+  carapace.position.y = s * 0.1;
+  carapace.castShadow = true;
+  carapace.receiveShadow = true;
+  turtle.add(carapace);
 
-  // Scute accent ring
-  const scute = new THREE.Mesh(
-    new THREE.SphereGeometry(s * 0.34, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45),
+  // Flared marginal shell skirt + cream plastron bottom
+  const plastron = new THREE.Mesh(
+    new THREE.CylinderGeometry(s * 0.54, s * 0.46, s * 0.09, 20),
     new THREE.MeshStandardMaterial({
-      color: habitat === "land" ? 0x634521 : 0x263d28,
-      roughness: 0.72,
+      color: habitat === "land" ? 0xc8a978 : 0xb9b07d,
+      roughness: 0.65,
     })
   );
-  scute.scale.set(1.15, habitat === "land" ? 0.88 : 0.55, 0.86);
-  scute.position.y = s * 0.05;
-  turtle.add(scute);
+  plastron.scale.set(1.14, 1, 0.86);
+  plastron.position.y = s * 0.1;
+  plastron.castShadow = true;
+  turtle.add(plastron);
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.78 });
-  const head = new THREE.Mesh(new THREE.SphereGeometry(s * 0.18, 12, 10), skinMat);
-  head.position.set(s * 0.64, s * 0.16, 0);
+  const skinMat = new THREE.MeshStandardMaterial({
+    color: habitat === "land" ? 0x9f8155 : 0x45633f,
+    roughness: 0.72,
+  });
+
+  // Curved neck + articulated head group (subtle idle turn animated in raf)
+  const headGroup = new THREE.Group();
+  headGroup.position.set(s * 0.52, s * 0.14, 0);
+
+  const neck = new THREE.Mesh(
+    new THREE.CylinderGeometry(s * 0.09, s * 0.12, s * 0.24, 10),
+    skinMat
+  );
+  neck.rotation.z = -Math.PI / 2.5;
+  neck.position.set(s * 0.09, s * 0.04, 0);
+  headGroup.add(neck);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(s * 0.14, 14, 12), skinMat);
+  head.scale.set(1.22, 0.92, 0.9);
+  head.position.set(s * 0.22, s * 0.09, 0);
   head.castShadow = true;
-  turtle.add(head);
+  headGroup.add(head);
 
-  const legOffsets: Array<[number, number]> = [
-    [s * 0.34, s * 0.34],
-    [s * 0.34, -s * 0.34],
-    [-s * 0.34, s * 0.32],
-    [-s * 0.34, -s * 0.32],
-  ];
-  for (const [lx, lz] of legOffsets) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.08, s * 0.1, s * 0.18, 8), skinMat);
-    leg.position.set(lx, s * 0.08, lz);
-    leg.castShadow = true;
-    turtle.add(leg);
+  // Glossy dark eyes with subtle bright iris rim
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.1, metalness: 0.2 });
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(s * 0.032, 8, 8), eyeMat);
+    eye.position.set(s * 0.29, s * 0.12, side * s * 0.092);
+    headGroup.add(eye);
+
+    if (habitat === "water") {
+      // Subtle red-ear slider cheek stripe
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(s * 0.09, s * 0.025, s * 0.015),
+        new THREE.MeshStandardMaterial({ color: 0xc94932, roughness: 0.5 })
+      );
+      stripe.position.set(s * 0.2, s * 0.1, side * s * 0.115);
+      headGroup.add(stripe);
+    }
   }
+  turtle.add(headGroup);
+  turtle.userData.headGroup = headGroup;
+
+  // 4 sculpted limbs (columnar tortoise legs vs angled aquatic flippers)
+  const legSpecs: Array<[number, number, number]> = [
+    [s * 0.34, s * 0.35, 0.45],
+    [s * 0.34, -s * 0.35, -0.45],
+    [-s * 0.34, s * 0.33, 2.5],
+    [-s * 0.34, -s * 0.33, -2.5],
+  ];
+  for (const [lx, lz, yaw] of legSpecs) {
+    if (habitat === "land") {
+      const leg = new THREE.Mesh(
+        new THREE.CylinderGeometry(s * 0.085, s * 0.1, s * 0.18, 10),
+        skinMat
+      );
+      leg.position.set(lx, s * 0.09, lz);
+      leg.rotation.z = lx > 0 ? -0.18 : 0.16;
+      leg.castShadow = true;
+      turtle.add(leg);
+    } else {
+      const flipper = new THREE.Mesh(new THREE.SphereGeometry(s * 0.12, 10, 8), skinMat);
+      flipper.scale.set(1.5, 0.35, 0.72);
+      flipper.position.set(lx, s * 0.08, lz);
+      flipper.rotation.y = yaw;
+      flipper.castShadow = true;
+      turtle.add(flipper);
+    }
+  }
+
+  // Tapered tail
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(s * 0.045, s * 0.16, 8), skinMat);
+  tail.rotation.z = Math.PI / 2;
+  tail.position.set(-s * 0.62, s * 0.08, 0);
+  turtle.add(tail);
 
   return turtle;
 }
@@ -531,6 +1106,7 @@ export function HabitatScene3D({
   const itemsGroupRef = useRef<THREE.Group | null>(null);
   const turtleRef = useRef<THREE.Group | null>(null);
   const waterMeshRef = useRef<THREE.Mesh | null>(null);
+  const causticsMeshRef = useRef<THREE.Mesh | null>(null);
   const bubblesRef = useRef<THREE.Points | null>(null);
 
   const propsRef = useRef({
@@ -541,6 +1117,7 @@ export function HabitatScene3D({
     onSelectItem,
     onMoveItem,
   });
+
   useEffect(() => {
     propsRef.current = { habitat, lengthCm, widthCm, items, onSelectItem, onMoveItem };
   }, [habitat, lengthCm, widthCm, items, onSelectItem, onMoveItem]);
@@ -556,15 +1133,15 @@ export function HabitatScene3D({
     const diag = Math.max(1.1, Math.hypot(L, W));
     setCameraPreset(preset);
 
-    controls.target.set(0, 0.14, 0);
+    controls.target.set(0, 0.15, 0);
     if (preset === "iso") {
-      camera.position.set(diag * 0.72, diag * 0.68, diag * 0.92);
+      camera.position.set(diag * 0.72, diag * 0.65, diag * 0.9);
     } else if (preset === "front") {
-      camera.position.set(0, diag * 0.28, diag * 1.15);
+      camera.position.set(0, diag * 0.28, diag * 1.12);
     } else if (preset === "top") {
-      camera.position.set(0, diag * 1.25, 0.06);
+      camera.position.set(0, diag * 1.22, 0.06);
     } else {
-      camera.position.set(diag * 1.15, diag * 0.34, 0);
+      camera.position.set(diag * 1.12, diag * 0.34, 0);
     }
     controls.update();
   }
@@ -574,20 +1151,24 @@ export function HabitatScene3D({
     const controls = controlsRef.current;
     if (!camera || !controls) return;
     const offset = camera.position.clone().sub(controls.target);
-    const nextLen = Math.min(4.8, Math.max(0.65, offset.length() * factor));
+    const nextLen = Math.min(4.8, Math.max(0.62, offset.length() * factor));
     offset.setLength(nextLen);
     camera.position.copy(controls.target).add(offset);
     controls.update();
   }
 
-  // Initialize Three.js WebGL stage once
+  // Initialize Three.js WebGL stage once with realistic PBR studio environment
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: "high-performance",
+      });
     } catch {
       queueMicrotask(() => setWebglError(true));
       return;
@@ -597,7 +1178,7 @@ export function HabitatScene3D({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.04;
 
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 420;
@@ -609,27 +1190,32 @@ export function HabitatScene3D({
     scene.background = new THREE.Color(0xf4efe6);
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 30);
-    camera.position.set(1.05, 0.92, 1.25);
+    // Realistic studio reflections for glass, water, ceramic & brushed metal
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.05, 30);
+    camera.position.set(1.02, 0.88, 1.22);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
+    controls.dampingFactor = 0.075;
     controls.maxPolarAngle = Math.PI / 2 - 0.06;
     controls.minPolarAngle = 0.08;
     controls.minDistance = 0.55;
     controls.maxDistance = 5.5;
-    controls.target.set(0, 0.14, 0);
+    controls.target.set(0, 0.15, 0);
     controls.update();
     controlsRef.current = controls;
 
-    // Studio lighting
-    const hemi = new THREE.HemisphereLight(0xfffaf0, 0x9b8c78, 0.95);
+    // Warm gallery three-point lighting
+    const hemi = new THREE.HemisphereLight(0xfffaf2, 0x8e7f6d, 0.82);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.35);
-    keyLight.position.set(2.4, 3.8, 2.2);
+    const keyLight = new THREE.DirectionalLight(0xfff3de, 1.45);
+    keyLight.position.set(2.5, 4.1, 2.3);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 1024;
     keyLight.shadow.mapSize.height = 1024;
@@ -642,14 +1228,13 @@ export function HabitatScene3D({
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xdcebf5, 0.45);
-    fillLight.position.set(-2.2, 1.8, -1.8);
-    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0xd9eaf7, 0.42);
+    rimLight.position.set(-2.3, 1.9, -1.9);
+    scene.add(rimLight);
 
-    // Subtle ground shadow plane
     const groundShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(14, 14),
-      new THREE.ShadowMaterial({ opacity: 0.14 })
+      new THREE.ShadowMaterial({ opacity: 0.16 })
     );
     groundShadow.rotation.x = -Math.PI / 2;
     groundShadow.position.y = -0.002;
@@ -666,7 +1251,7 @@ export function HabitatScene3D({
     // Pointer raycasting for clicking & dragging 3D items across enclosure floor
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
-    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.02);
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.022);
     const hitPoint = new THREE.Vector3();
 
     let draggingId: string | null = null;
@@ -797,22 +1382,33 @@ export function HabitatScene3D({
 
       if (waterMeshRef.current) {
         waterMeshRef.current.position.y =
-          (waterMeshRef.current.userData.baseY as number) + Math.sin(t * 2.2) * 0.0025;
+          (waterMeshRef.current.userData.baseY as number) + Math.sin(t * 2.1) * 0.0022;
+      }
+
+      if (causticsMeshRef.current) {
+        const mat = causticsMeshRef.current.material as THREE.MeshBasicMaterial;
+        if (mat.map) {
+          mat.map.offset.x = (t * 0.03) % 1;
+          mat.map.offset.y = (t * 0.02) % 1;
+        }
       }
 
       if (turtleRef.current) {
-        const baseY = (turtleRef.current.userData.baseY as number) ?? 0.02;
+        const baseY = (turtleRef.current.userData.baseY as number) ?? 0.022;
         turtleRef.current.position.y =
-          baseY + Math.sin(t * 1.8) * (propsRef.current.habitat === "water" ? 0.004 : 0.0012);
-        turtleRef.current.rotation.y =
-          ((turtleRef.current.userData.baseRotY as number) ?? 0.3) + Math.sin(t * 0.65) * 0.06;
+          baseY + Math.sin(t * 1.7) * (propsRef.current.habitat === "water" ? 0.003 : 0.001);
+        const headGroup = turtleRef.current.userData.headGroup as THREE.Group | undefined;
+        if (headGroup) {
+          headGroup.rotation.y = Math.sin(t * 0.9) * 0.16;
+          headGroup.rotation.z = Math.sin(t * 1.4) * 0.04;
+        }
       }
 
       if (bubblesRef.current) {
         const pos = bubblesRef.current.geometry.attributes.position as THREE.BufferAttribute;
         const maxH = (bubblesRef.current.userData.maxH as number) ?? 0.24;
         for (let i = 0; i < pos.count; i += 1) {
-          let y = pos.getY(i) + 0.0018;
+          let y = pos.getY(i) + 0.0017;
           if (y > maxH) y = 0.06;
           pos.setY(i, y);
         }
@@ -831,6 +1427,8 @@ export function HabitatScene3D({
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
       renderer.domElement.removeEventListener("pointercancel", onPointerUp);
       controls.dispose();
+      envTex.dispose();
+      pmrem.dispose();
       disposeObject3D(scene);
       renderer.dispose();
       sceneRef.current = null;
@@ -841,7 +1439,7 @@ export function HabitatScene3D({
     };
   }, []);
 
-  // Rebuild 3D enclosure box when habitat or dimensions change
+  // Rebuild 3D enclosure structure, organic plants & cobbles when habitat or dimensions change
   useEffect(() => {
     const scene = sceneRef.current;
     const enclosureGroup = enclosureGroupRef.current;
@@ -850,49 +1448,55 @@ export function HabitatScene3D({
     disposeObject3D(enclosureGroup);
     enclosureGroup.clear();
     waterMeshRef.current = null;
+    causticsMeshRef.current = null;
 
-    scene.background = new THREE.Color(habitat === "land" ? 0xf5efe6 : 0xecf3f3);
+    scene.background = new THREE.Color(habitat === "land" ? 0xf3eee6 : 0xe9f0f0);
 
     const L = lengthCm * SCALE;
     const W = widthCm * SCALE;
     const wallH = (habitat === "land" ? 35 : 48) * SCALE;
     const waterH = habitat === "water" ? wallH * 0.56 : 0;
     const wallThick = habitat === "land" ? 0.024 : 0.01;
+    const halfL = L / 2;
+    const halfW = W / 2;
 
-    // Base plinth / foam pad
+    // Base plinth / leveling mat
     const basePad = new THREE.Mesh(
-      new THREE.BoxGeometry(L + wallThick * 2, 0.02, W + wallThick * 2),
+      new THREE.BoxGeometry(L + wallThick * 2, 0.022, W + wallThick * 2),
       new THREE.MeshStandardMaterial({
-        color: habitat === "land" ? 0x6b4b2d : 0x2a2c2e,
-        roughness: 0.85,
+        color: habitat === "land" ? 0x624326 : 0x222427,
+        roughness: 0.82,
       })
     );
-    basePad.position.y = 0.01;
+    basePad.position.y = 0.011;
     basePad.receiveShadow = true;
     enclosureGroup.add(basePad);
 
-    // Textured floor bed (coco husk substrate vs river pebbles)
-    const floorTex = habitat === "land" ? createSubstrateTexture() : createPebbleTexture();
+    // Bump-mapped textured floor bed
+    const floorTex = habitat === "land" ? createSubstrateTextures() : createPebbleTextures();
     const floorMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(L, W),
-      new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.92 })
+      new THREE.MeshStandardMaterial({
+        map: floorTex.map,
+        bumpMap: floorTex.bump,
+        bumpScale: habitat === "land" ? 0.015 : 0.012,
+        roughness: 0.9,
+      })
     );
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.y = 0.021;
+    floorMesh.position.y = 0.022;
     floorMesh.receiveShadow = true;
     enclosureGroup.add(floorMesh);
 
-    // Subtle 10 cm measurement grid lines on enclosure floor
+    // Subtle 10 cm measurement grid on floor
     const gridLines: number[] = [];
-    const halfL = L / 2;
-    const halfW = W / 2;
     for (let cm = 10; cm < lengthCm; cm += 10) {
       const x = -halfL + cm * SCALE;
-      gridLines.push(x, 0.023, -halfW, x, 0.023, halfW);
+      gridLines.push(x, 0.0235, -halfW, x, 0.0235, halfW);
     }
     for (let cm = 10; cm < widthCm; cm += 10) {
       const z = -halfW + cm * SCALE;
-      gridLines.push(-halfL, 0.023, z, halfL, 0.023, z);
+      gridLines.push(-halfL, 0.0235, z, halfL, 0.0235, z);
     }
     if (gridLines.length > 0) {
       const gridGeo = new THREE.BufferGeometry();
@@ -900,45 +1504,75 @@ export function HabitatScene3D({
       const grid = new THREE.LineSegments(
         gridGeo,
         new THREE.LineBasicMaterial({
-          color: habitat === "land" ? 0x5c3d22 : 0x2c636b,
+          color: habitat === "land" ? 0x4f351e : 0x265961,
           transparent: true,
-          opacity: 0.18,
+          opacity: 0.14,
         })
       );
       enclosureGroup.add(grid);
     }
 
-    if (habitat === "land") {
-      // Wooden indoor tortoise table walls with clear viewing window in front
-      const woodTex = createWoodTexture();
-      const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78 });
-      const rimMat = new THREE.MeshStandardMaterial({ color: 0x875d36, roughness: 0.65 });
+    // Scattered natural cobbles & corner greenery so enclosure feels lived-in and organic
+    const cobbleMat = new THREE.MeshStandardMaterial({ color: 0x7d766b, roughness: 0.84 });
+    const cobblePositions: Array<[number, number, number]> = [
+      [-halfL * 0.72, halfW * 0.62, 0.026],
+      [halfL * 0.58, -halfW * 0.68, 0.022],
+      [halfL * 0.2, halfW * 0.72, 0.019],
+      [-halfL * 0.12, -halfW * 0.72, 0.024],
+    ];
+    cobblePositions.forEach(([cx, cz, rad], idx) => {
+      const cobble = createOrganicRock(rad, rad * 0.45, rad * 0.85, idx * 4.7 + 1, cobbleMat);
+      cobble.position.set(cx, 0.024, cz);
+      enclosureGroup.add(cobble);
+    });
 
-      const backWall = new THREE.Mesh(new THREE.BoxGeometry(L + wallThick * 2, wallH, wallThick), woodMat);
-      backWall.position.set(0, 0.02 + wallH / 2, -halfW - wallThick / 2);
+    const backLeftPlant = createPlantCluster(habitat === "water", 11);
+    backLeftPlant.position.set(-halfL + 0.09, 0.023, -halfW + 0.08);
+    enclosureGroup.add(backLeftPlant);
+
+    const backRightPlant = createPlantCluster(habitat === "water", 23);
+    backRightPlant.scale.setScalar(0.85);
+    backRightPlant.position.set(halfL - 0.1, 0.023, -halfW + 0.09);
+    enclosureGroup.add(backRightPlant);
+
+    if (habitat === "land") {
+      // Wooden indoor tortoise table with bump-mapped plank grain + front clear viewing pane
+      const woodTex = createWoodTextures();
+      const woodMat = new THREE.MeshStandardMaterial({
+        map: woodTex.map,
+        bumpMap: woodTex.bump,
+        bumpScale: 0.008,
+        roughness: 0.74,
+      });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x7a532f, roughness: 0.6 });
+
+      const backWall = new THREE.Mesh(
+        new THREE.BoxGeometry(L + wallThick * 2, wallH, wallThick),
+        woodMat
+      );
+      backWall.position.set(0, 0.022 + wallH / 2, -halfW - wallThick / 2);
       backWall.castShadow = true;
       backWall.receiveShadow = true;
       enclosureGroup.add(backWall);
 
       const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, W), woodMat);
-      leftWall.position.set(-halfL - wallThick / 2, 0.02 + wallH / 2, 0);
+      leftWall.position.set(-halfL - wallThick / 2, 0.022 + wallH / 2, 0);
       leftWall.castShadow = true;
       leftWall.receiveShadow = true;
       enclosureGroup.add(leftWall);
 
       const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, W), woodMat);
-      rightWall.position.set(halfL + wallThick / 2, 0.02 + wallH / 2, 0);
+      rightWall.position.set(halfL + wallThick / 2, 0.022 + wallH / 2, 0);
       rightWall.castShadow = true;
       rightWall.receiveShadow = true;
       enclosureGroup.add(rightWall);
 
-      // Front lower wooden lip + clear acrylic pane so interior is always easy to see
       const frontLipH = wallH * 0.34;
       const frontLip = new THREE.Mesh(
         new THREE.BoxGeometry(L + wallThick * 2, frontLipH, wallThick),
         woodMat
       );
-      frontLip.position.set(0, 0.02 + frontLipH / 2, halfW + wallThick / 2);
+      frontLip.position.set(0, 0.022 + frontLipH / 2, halfW + wallThick / 2);
       frontLip.castShadow = true;
       frontLip.receiveShadow = true;
       enclosureGroup.add(frontLip);
@@ -949,99 +1583,126 @@ export function HabitatScene3D({
         new THREE.MeshPhysicalMaterial({
           color: 0xffffff,
           transparent: true,
-          opacity: 0.16,
-          roughness: 0.1,
-          transmission: 0.5,
+          opacity: 0.14,
+          roughness: 0.06,
+          metalness: 0.05,
           depthWrite: false,
         })
       );
-      frontAcrylic.position.set(0, 0.02 + frontLipH + acrylicH / 2, halfW + wallThick / 2);
+      frontAcrylic.position.set(0, 0.022 + frontLipH + acrylicH / 2, halfW + wallThick / 2);
       enclosureGroup.add(frontAcrylic);
 
-      // Top rim accent on back/side walls
-      const topRimBack = new THREE.Mesh(
-        new THREE.BoxGeometry(L + wallThick * 2.4, 0.014, wallThick * 1.4),
-        rimMat
+      // Clean corner wooden trim posts & back top rail
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const post = new THREE.Mesh(
+            new THREE.BoxGeometry(wallThick * 1.28, wallH + 0.012, wallThick * 1.28),
+            trimMat
+          );
+          post.position.set(
+            sx * (halfL + wallThick * 0.5),
+            0.022 + wallH / 2,
+            sz * (halfW + wallThick * 0.5)
+          );
+          post.castShadow = true;
+          enclosureGroup.add(post);
+        }
+      }
+      const topRail = new THREE.Mesh(
+        new THREE.BoxGeometry(L + wallThick * 2.4, 0.016, wallThick * 1.45),
+        trimMat
       );
-      topRimBack.position.set(0, 0.02 + wallH + 0.006, -halfW - wallThick / 2);
-      enclosureGroup.add(topRimBack);
+      topRail.position.set(0, 0.022 + wallH + 0.006, -halfW - wallThick / 2);
+      enclosureGroup.add(topRail);
     } else {
-      // Clear frameless glass aquarium walls + translucent water body
+      // Frameless glass aquarium with silicone seams, water body, surface shimmer & caustics
       const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0xdff5f7,
+        color: 0xe3f6f8,
         transparent: true,
-        opacity: 0.2,
-        roughness: 0.08,
-        metalness: 0.05,
+        opacity: 0.17,
+        roughness: 0.05,
+        metalness: 0.08,
+        reflectivity: 0.9,
         depthWrite: false,
       });
 
       const backGlass = new THREE.Mesh(new THREE.BoxGeometry(L, wallH, wallThick), glassMat);
-      backGlass.position.set(0, 0.02 + wallH / 2, -halfW - wallThick / 2);
+      backGlass.position.set(0, 0.022 + wallH / 2, -halfW - wallThick / 2);
       enclosureGroup.add(backGlass);
 
       const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(L, wallH, wallThick), glassMat);
-      frontGlass.position.set(0, 0.02 + wallH / 2, halfW + wallThick / 2);
+      frontGlass.position.set(0, 0.022 + wallH / 2, halfW + wallThick / 2);
       enclosureGroup.add(frontGlass);
 
       const leftGlass = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, W), glassMat);
-      leftGlass.position.set(-halfL - wallThick / 2, 0.02 + wallH / 2, 0);
+      leftGlass.position.set(-halfL - wallThick / 2, 0.022 + wallH / 2, 0);
       enclosureGroup.add(leftGlass);
 
       const rightGlass = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, W), glassMat);
-      rightGlass.position.set(halfL + wallThick / 2, 0.02 + wallH / 2, 0);
+      rightGlass.position.set(halfL + wallThick / 2, 0.022 + wallH / 2, 0);
       enclosureGroup.add(rightGlass);
 
-      // Crisp aquarium frame edges
       const frameEdges = new THREE.LineSegments(
         new THREE.EdgesGeometry(new THREE.BoxGeometry(L + wallThick, wallH, W + wallThick)),
-        new THREE.LineBasicMaterial({ color: 0x3b6e78, transparent: true, opacity: 0.45 })
+        new THREE.LineBasicMaterial({ color: 0x386972, transparent: true, opacity: 0.42 })
       );
-      frameEdges.position.set(0, 0.02 + wallH / 2, 0);
+      frameEdges.position.set(0, 0.022 + wallH / 2, 0);
       enclosureGroup.add(frameEdges);
 
-      // Translucent water volume
-      const waterBody = new THREE.Mesh(
-        new THREE.BoxGeometry(L - 0.008, waterH, W - 0.008),
-        new THREE.MeshStandardMaterial({
-          color: 0x52a6b5,
+      // Animated subtle water caustics projected onto pebble floor
+      const caustics = new THREE.Mesh(
+        new THREE.PlaneGeometry(L - 0.012, W - 0.012),
+        new THREE.MeshBasicMaterial({
+          map: createCausticsTexture(),
           transparent: true,
-          opacity: 0.28,
-          roughness: 0.12,
-          metalness: 0.08,
+          opacity: 0.42,
           depthWrite: false,
         })
       );
-      waterBody.position.set(0, 0.022 + waterH / 2, 0);
+      caustics.rotation.x = -Math.PI / 2;
+      caustics.position.y = 0.0245;
+      enclosureGroup.add(caustics);
+      causticsMeshRef.current = caustics;
+
+      const waterBody = new THREE.Mesh(
+        new THREE.BoxGeometry(L - 0.008, waterH, W - 0.008),
+        new THREE.MeshStandardMaterial({
+          color: 0x4ca2b3,
+          transparent: true,
+          opacity: 0.25,
+          roughness: 0.08,
+          metalness: 0.1,
+          depthWrite: false,
+        })
+      );
+      waterBody.position.set(0, 0.023 + waterH / 2, 0);
       enclosureGroup.add(waterBody);
 
-      // Shimmering water surface plane
       const waterSurface = new THREE.Mesh(
         new THREE.PlaneGeometry(L - 0.01, W - 0.01),
         new THREE.MeshStandardMaterial({
-          color: 0x8ad0dc,
+          color: 0x90d6e3,
           transparent: true,
-          opacity: 0.34,
-          roughness: 0.1,
-          metalness: 0.2,
+          opacity: 0.32,
+          roughness: 0.06,
+          metalness: 0.24,
           side: THREE.DoubleSide,
           depthWrite: false,
         })
       );
       waterSurface.rotation.x = -Math.PI / 2;
-      waterSurface.position.y = 0.022 + waterH;
-      waterSurface.userData.baseY = 0.022 + waterH;
+      waterSurface.position.y = 0.023 + waterH;
+      waterSurface.userData.baseY = 0.023 + waterH;
       enclosureGroup.add(waterSurface);
       waterMeshRef.current = waterSurface;
     }
 
-    // Re-frame camera cleanly when enclosure dimensions change significantly
     const camera = cameraRef.current;
     const controls = controlsRef.current;
     if (camera && controls) {
       const diag = Math.max(1.1, Math.hypot(L, W));
       const offset = camera.position.clone().sub(controls.target);
-      const desired = diag * 1.25;
+      const desired = diag * 1.22;
       if (offset.length() < desired * 0.7 || offset.length() > desired * 1.7) {
         offset.setLength(desired);
         camera.position.copy(controls.target).add(offset);
@@ -1050,7 +1711,7 @@ export function HabitatScene3D({
     }
   }, [habitat, lengthCm, widthCm]);
 
-  // Rebuild placed 3D equipment, warm lamp lighting, bubbles & scaled 3D turtle
+  // Rebuild placed 3D equipment, lighting, bubbles & realistic 3D turtle
   useEffect(() => {
     const itemsGroup = itemsGroupRef.current;
     if (!itemsGroup) return;
@@ -1083,8 +1744,8 @@ export function HabitatScene3D({
       itemsGroup.add(meshGroup);
 
       if (item.kind === "basking_lamp") {
-        const warmLight = new THREE.PointLight(0xffb454, 0.75, 1.4, 2);
-        warmLight.position.set(centerX, wallH + 0.01, centerZ);
+        const warmLight = new THREE.PointLight(0xffb454, 0.85, 1.5, 2);
+        warmLight.position.set(centerX, wallH + 0.02, centerZ);
         itemsGroup.add(warmLight);
       }
       if (item.kind === "water_filter") {
@@ -1095,14 +1756,13 @@ export function HabitatScene3D({
       }
     }
 
-    // Animated micro-bubbles next to water filter in aquatic tanks
     if (habitat === "water" && filterPos) {
-      const bubbleCount = 18;
+      const bubbleCount = 22;
       const positions = new Float32Array(bubbleCount * 3);
       for (let i = 0; i < bubbleCount; i += 1) {
-        positions[i * 3] = filterPos.x + 0.04 + ((i % 5) - 2) * 0.012;
+        positions[i * 3] = filterPos.x + 0.05 + ((i % 5) - 2) * 0.011;
         positions[i * 3 + 1] = 0.06 + (i / bubbleCount) * Math.max(0.14, waterH - 0.05);
-        positions[i * 3 + 2] = filterPos.z + (((i * 3) % 5) - 2) * 0.012;
+        positions[i * 3 + 2] = filterPos.z + (((i * 3) % 5) - 2) * 0.011;
       }
       const bGeo = new THREE.BufferGeometry();
       bGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -1110,30 +1770,29 @@ export function HabitatScene3D({
         bGeo,
         new THREE.PointsMaterial({
           color: 0xffffff,
-          size: 0.016,
+          size: 0.015,
           transparent: true,
           opacity: 0.72,
         })
       );
-      bubbles.userData.maxH = Math.max(0.16, waterH + 0.01);
+      bubbles.userData.maxH = Math.max(0.16, waterH + 0.015);
       itemsGroup.add(bubbles);
       bubblesRef.current = bubbles;
     }
 
-    // Scaled 3D tortoise / turtle so buyer immediately sees real spatial proportions
     const turtle = buildTurtleModel(habitat, sizeTier);
     if (habitat === "water" && dockPos) {
       turtle.position.set(dockPos.x - 0.02, waterH + 0.048, dockPos.z);
+      turtle.rotation.y = 0.35;
       turtle.userData.baseY = waterH + 0.048;
-      turtle.userData.baseRotY = 0.45;
     } else if (habitat === "water") {
       turtle.position.set(0, waterH * 0.48, 0.04);
+      turtle.rotation.y = 0.2;
       turtle.userData.baseY = waterH * 0.48;
-      turtle.userData.baseRotY = 0.2;
     } else {
       turtle.position.set(0.02, 0.022, 0.04);
+      turtle.rotation.y = -0.35;
       turtle.userData.baseY = 0.022;
-      turtle.userData.baseRotY = -0.35;
     }
     itemsGroup.add(turtle);
     turtleRef.current = turtle;
@@ -1206,7 +1865,7 @@ export function HabitatScene3D({
           <span>{habitat === "land" ? "Kandang meja kayu" : "Akuarium kaca + air"}</span>
         </div>
         <div className="planner-3d-hint" aria-hidden="true">
-          Seret objek untuk memindah posisi | Seret ruang kosong untuk putar 360° | Scroll untuk zoom
+          Seret objek untuk memindah | Seret area kosong untuk putar 360° | Scroll untuk zoom
         </div>
       </div>
 
@@ -1219,7 +1878,7 @@ export function HabitatScene3D({
               <button
                 key={item.id}
                 type="button"
-                className={`planner-3d-item-chip tone-${item.tone}${active ? " is-selected" : ""}`}
+                className={`planner-3d-item-chip${active ? " is-selected" : ""}`}
                 onClick={() => onSelectItem(active ? null : item.id)}
               >
                 <span>{item.shortLabel}</span>
