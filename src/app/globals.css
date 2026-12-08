@@ -4223,10 +4223,14 @@ body:has(.product-editor[open]) {
   border-color: #55504a;
 }
 
-.planner-3d-fallback {
+.planner-3d-fallback,
+.planner-3d-loading {
+  min-height: clamp(320px, 46vw, 460px);
+  display: grid;
+  place-items: center;
   padding: 1.5rem;
   border-radius: var(--radius-card);
-  border: 1px dashed var(--border-control);
+  border: 1px solid var(--border-hairline);
   background: var(--bg-page);
   color: var(--text-secondary);
   font-size: 0.92rem;

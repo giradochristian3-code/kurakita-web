@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
@@ -19,8 +20,19 @@ import {
   WhatsappLogo,
   Wrench,
 } from "@/components/Icons";
-import { HabitatScene3D } from "@/components/HabitatScene3D";
 import { ProductImage } from "@/components/ProductImage";
+
+const HabitatScene3D = dynamic(
+  () => import("@/components/HabitatScene3D").then((mod) => mod.HabitatScene3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="planner-3d-loading" role="status" aria-live="polite">
+        <span>Menyiapkan tampilan kandang 3D...</span>
+      </div>
+    ),
+  }
+);
 import { mergeSpeciesWithDb } from "@/content/species";
 import {
   analyzeLayoutTips,
