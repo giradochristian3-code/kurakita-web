@@ -54,7 +54,6 @@ export function StorefrontMotion() {
       // 2. Scroll-triggered reveals (safe: visible by default until real scroll triggers onEnter)
       const revealGroups: Array<{ selector: string; y: number; stagger: number }> = [
         { selector: ".showcase-tile", y: 16, stagger: 0.06 },
-        { selector: ".habitat-poster", y: 20, stagger: 0.12 },
         { selector: ".guide-split-inner > *", y: 18, stagger: 0.1 },
         { selector: ".product-grid > li", y: 16, stagger: 0.05 },
         { selector: ".bundle-card", y: 18, stagger: 0.1 },

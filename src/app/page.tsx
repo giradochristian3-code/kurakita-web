@@ -62,49 +62,6 @@ export default async function HomePage({
 
       <SpeciesExplorer dbProducts={products} />
 
-      <section className="habitat-posters" aria-labelledby="habitat-heading">
-        <div className="container">
-          <div className="habitat-posters-heading">
-            <h2 id="habitat-heading">Pilih habitatnya</h2>
-            <p>Mulai dari tempat hidup yang cocok untuk kura-kura pilihanmu</p>
-          </div>
-          <div className="habitat-poster-grid">
-            <Link href="/produk?kategori=land" className="habitat-poster">
-              <Image
-                src="/images/kurakita-land-category.webp"
-                alt="Kura-kura darat di antara tanah dan bebatuan"
-                fill
-                sizes="(max-width: 1023px) 100vw, 50vw"
-              />
-              <div className="habitat-poster-scrim" aria-hidden="true" />
-              <div className="habitat-poster-caption">
-                <h3>Kura-kura darat</h3>
-                <p>Paket kura-kura darat, pakan, dan kandang kering</p>
-                <span>
-                  Lihat kategori <ArrowRight size={16} aria-hidden="true" />
-                </span>
-              </div>
-            </Link>
-            <Link href="/produk?kategori=water" className="habitat-poster">
-              <Image
-                src="/images/products/turtle-aquatic-a.jpg"
-                alt="Kura-kura air di atas batu di tepi air"
-                fill
-                sizes="(max-width: 1023px) 100vw, 50vw"
-              />
-              <div className="habitat-poster-scrim" aria-hidden="true" />
-              <div className="habitat-poster-caption">
-                <h3>Kura-kura air</h3>
-                <p>Kura-kura air, akuarium, filter, dan lampu UVB</p>
-                <span>
-                  Lihat kategori <ArrowRight size={16} aria-hidden="true" />
-                </span>
-              </div>
-            </Link>
-          </div>
-        </div>
-      </section>
-
       <section id="paket-panduan" className="guide-split" aria-labelledby="home-guide-heading">
         <div className="container guide-split-inner">
           <div className="guide-split-photo">

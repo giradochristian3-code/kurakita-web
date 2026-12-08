@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowsClockwise,
   ArrowSquareOut,
-  BowlFood,
   CheckCircle,
   Compass,
   Drop,
@@ -15,14 +14,12 @@ import {
   Leaf,
   PlusCircle,
   Ruler,
-  Sparkle,
-  SunHorizon,
-  Thermometer,
   Trash,
   WarningCircle,
   WhatsappLogo,
   Wrench,
 } from "@/components/Icons";
+import { HabitatScene3D } from "@/components/HabitatScene3D";
 import { ProductImage } from "@/components/ProductImage";
 import { mergeSpeciesWithDb } from "@/content/species";
 import {
@@ -60,27 +57,6 @@ const SIZE_PRESETS: Array<{ label: string; lengthCm: number; widthCm: number }> 
   { label: "200 x 100 cm", lengthCm: 200, widthCm: 100 },
 ];
 
-function ElementIcon({ kind }: { kind: CanvasItemKind }) {
-  switch (kind) {
-    case "basking_lamp":
-      return <SunHorizon size={17} weight="duotone" aria-hidden="true" />;
-    case "uvb_lamp":
-      return <Sparkle size={17} weight="duotone" aria-hidden="true" />;
-    case "hideout":
-    case "basking_dock":
-      return <HouseLine size={17} weight="duotone" aria-hidden="true" />;
-    case "food_dish":
-      return <BowlFood size={17} weight="duotone" aria-hidden="true" />;
-    case "soak_dish":
-    case "water_filter":
-      return <Drop size={17} weight="duotone" aria-hidden="true" />;
-    case "thermometer":
-      return <Thermometer size={17} weight="duotone" aria-hidden="true" />;
-    default:
-      return <Leaf size={17} weight="duotone" aria-hidden="true" />;
-  }
-}
-
 export function HabitatPlanner({
   dbProducts,
   whatsappNumber,
@@ -108,14 +84,6 @@ export function HabitatPlanner({
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [excludedKeys, setExcludedKeys] = useState<Record<string, boolean>>({});
   const nextIdCounter = useRef(1);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const dragStateRef = useRef<{
-    id: string;
-    startClientX: number;
-    startClientY: number;
-    startXCm: number;
-    startYCm: number;
-  } | null>(null);
 
   const visibleSpecies = useMemo(
     () => speciesEntries.filter((entry) => entry.habitat === habitat),
@@ -293,84 +261,30 @@ export function HabitatPlanner({
     setSelectedItemId(null);
   }
 
-  function handleItemPointerDown(
-    event: React.PointerEvent<HTMLButtonElement>,
-    item: PlacedCanvasItem
-  ) {
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setSelectedItemId(item.id);
-    dragStateRef.current = {
-      id: item.id,
-      startClientX: event.clientX,
-      startClientY: event.clientY,
-      startXCm: item.xCm,
-      startYCm: item.yCm,
-    };
-  }
+  const handleMoveItem = useCallback(
+    (id: string, nextXCm: number, nextYCm: number) => {
+      setCanvasItems((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? clampItemToBounds({ ...item, xCm: nextXCm, yCm: nextYCm }, lengthCm, widthCm)
+            : item
+        )
+      );
+    },
+    [lengthCm, widthCm]
+  );
 
-  function handleItemPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
-    const drag = dragStateRef.current;
-    const canvas = canvasRef.current;
-    if (!drag || !canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-
-    const dxCm = ((event.clientX - drag.startClientX) / rect.width) * lengthCm;
-    const dyCm = ((event.clientY - drag.startClientY) / rect.height) * widthCm;
-
+  function handleNudgeSelected(dx: number, dy: number) {
+    if (!selectedItemId) return;
     setCanvasItems((prev) =>
-      prev.map((item) => {
-        if (item.id !== drag.id) return item;
-        return clampItemToBounds(
-          {
-            ...item,
-            xCm: drag.startXCm + dxCm,
-            yCm: drag.startYCm + dyCm,
-          },
-          lengthCm,
-          widthCm
-        );
-      })
-    );
-  }
-
-  function handleItemPointerUp() {
-    dragStateRef.current = null;
-  }
-
-  function handleItemKeyDown(
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    item: PlacedCanvasItem
-  ) {
-    const step = event.shiftKey ? 10 : 2;
-    let dx = 0;
-    let dy = 0;
-    if (event.key === "ArrowLeft") dx = -step;
-    else if (event.key === "ArrowRight") dx = step;
-    else if (event.key === "ArrowUp") dy = -step;
-    else if (event.key === "ArrowDown") dy = step;
-    else if (event.key === "Delete" || event.key === "Backspace") {
-      event.preventDefault();
-      setCanvasItems((prev) => prev.filter((it) => it.id !== item.id));
-      setSelectedItemId(null);
-      return;
-    } else {
-      return;
-    }
-
-    event.preventDefault();
-    setSelectedItemId(item.id);
-    setCanvasItems((prev) =>
-      prev.map((it) =>
-        it.id === item.id
+      prev.map((item) =>
+        item.id === selectedItemId
           ? clampItemToBounds(
-              { ...it, xCm: it.xCm + dx, yCm: it.yCm + dy },
+              { ...item, xCm: item.xCm + dx, yCm: item.yCm + dy },
               lengthCm,
               widthCm
             )
-          : it
+          : item
       )
     );
   }
@@ -379,10 +293,6 @@ export function HabitatPlanner({
     setExcludedKeys((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
-  const canvasAspectRatio = `${lengthCm} / ${widthCm}`;
-  const gridCols = Math.max(4, Math.round(lengthCm / 10));
-  const gridRows = Math.max(3, Math.round(widthCm / 10));
-
   return (
     <section className="planner-page" aria-labelledby="planner-title">
       <div className="container">
@@ -390,12 +300,12 @@ export function HabitatPlanner({
           <div>
             <span className="planner-eyebrow">
               <Compass size={16} weight="duotone" aria-hidden="true" />
-              <span>Perancang habitat 2D</span>
+              <span>Perancang habitat 3D</span>
             </span>
             <h1 id="planner-title">Desain kandang sesuai ukuran lahanmu</h1>
             <p>
-              Masukkan panjang dan lebar ruang yang tersedia, pilih jenis kura-kura, lalu atur
-              posisi perlengkapan langsung di denah berskala cm sebelum memesan
+              Masukkan panjang dan lebar ruang yang tersedia, pilih jenis kura-kura, lalu putar dan
+              atur posisi perlengkapan langsung di simulasi kandang 3D berskala cm sebelum memesan
             </p>
           </div>
           <div className="planner-hero-metrics" aria-label="Ringkasan ukuran saat ini">
@@ -662,15 +572,15 @@ export function HabitatPlanner({
               </div>
             </section>
 
-            {/* Step 2: Interactive 2D Blueprint Designer */}
+            {/* Step 2: Interactive 3D Enclosure Designer */}
             <section className="planner-card" aria-labelledby="planner-step-2">
               <div className="planner-card-head">
                 <div>
                   <span className="planner-step-badge">Langkah 2</span>
-                  <h2 id="planner-step-2">Atur tata letak kandang (denah 2D)</h2>
+                  <h2 id="planner-step-2">Atur tata letak kandang 3D</h2>
                   <p className="planner-card-sub">
-                    Geser elemen langsung di denah atau gunakan tombol panah keyboard. Setiap kotak
-                    grid mewakili 10 x 10 cm
+                    Putar kandang 360° untuk melihat proporsi ruang, lalu seret perlengkapan
+                    langsung di dalam model 3D. Setiap garis lantai mewakili skala 10 x 10 cm
                   </p>
                 </div>
                 <button
@@ -683,7 +593,7 @@ export function HabitatPlanner({
                 </button>
               </div>
 
-              <div className="planner-palette" aria-label="Tambah elemen ke denah">
+              <div className="planner-palette" aria-label="Tambah elemen ke kandang 3D">
                 <span className="planner-palette-label">Tambah elemen:</span>
                 <div className="planner-palette-list">
                   {paletteElements.map((el) => (
@@ -700,69 +610,16 @@ export function HabitatPlanner({
                 </div>
               </div>
 
-              <div className="planner-blueprint-frame">
-                <div className="planner-dim-top" aria-hidden="true">
-                  <span>Panjang: {lengthCm} cm</span>
-                </div>
-
-                <div className="planner-blueprint-middle">
-                  <div className="planner-dim-left" aria-hidden="true">
-                    <span>Lebar: {widthCm} cm</span>
-                  </div>
-
-                  <div
-                    ref={canvasRef}
-                    className={`planner-canvas is-${habitat}`}
-                    style={{
-                      aspectRatio: canvasAspectRatio,
-                      backgroundSize: `${100 / gridCols}% ${100 / gridRows}%`,
-                    }}
-                    role="region"
-                    aria-label={`Denah kandang ${habitat === "land" ? "kura-kura darat" : "kura-kura air"} berukuran ${lengthCm} kali ${widthCm} sentimeter`}
-                    onClick={(event) => {
-                      if (event.target === event.currentTarget) {
-                        setSelectedItemId(null);
-                      }
-                    }}
-                  >
-                    <div className="planner-zone-labels" aria-hidden="true">
-                      <span>{habitat === "land" ? "Zona hangat" : "Area berjemur"}</span>
-                      <span>{habitat === "land" ? "Zona teduh" : "Area renang & filter"}</span>
-                    </div>
-
-                    {canvasItems.map((item) => {
-                      const isSelected = item.id === selectedItemId;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={`planner-item tone-${item.tone}${
-                            isSelected ? " is-selected" : ""
-                          }`}
-                          style={{
-                            left: `${(item.xCm / lengthCm) * 100}%`,
-                            top: `${(item.yCm / widthCm) * 100}%`,
-                            width: `${(item.widthCm / lengthCm) * 100}%`,
-                            height: `${(item.heightCm / widthCm) * 100}%`,
-                          }}
-                          aria-label={`${item.label}, posisi ${item.xCm} cm dari kiri dan ${item.yCm} cm dari atas, ukuran ${item.widthCm} kali ${item.heightCm} cm`}
-                          onPointerDown={(event) => handleItemPointerDown(event, item)}
-                          onPointerMove={handleItemPointerMove}
-                          onPointerUp={handleItemPointerUp}
-                          onPointerCancel={handleItemPointerUp}
-                          onKeyDown={(event) => handleItemKeyDown(event, item)}
-                        >
-                          <ElementIcon kind={item.kind} />
-                          <span className="planner-item-label">{item.shortLabel}</span>
-                          <span className="planner-item-size">
-                            {item.widthCm}x{item.heightCm}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+              <HabitatScene3D
+                habitat={habitat}
+                lengthCm={lengthCm}
+                widthCm={widthCm}
+                sizeTier={sizeTier}
+                items={canvasItems}
+                selectedItemId={selectedItemId}
+                onSelectItem={setSelectedItemId}
+                onMoveItem={handleMoveItem}
+              />
 
               {selectedCanvasItem ? (
                 <div className="planner-inspector" role="region" aria-label="Detail elemen terpilih">
@@ -770,12 +627,46 @@ export function HabitatPlanner({
                     <strong>{selectedCanvasItem.label}</strong>
                     <span>
                       Posisi: {selectedCanvasItem.xCm} cm dari kiri, {selectedCanvasItem.yCm} cm
-                      dari atas | Ukuran: {selectedCanvasItem.widthCm} x{" "}
+                      dari belakang | Ukuran: {selectedCanvasItem.widthCm} x{" "}
                       {selectedCanvasItem.heightCm} cm
                     </span>
                     <p>{withoutTrailingPeriod(getElementSpec(selectedCanvasItem.kind).tip)}</p>
                   </div>
                   <div className="planner-inspector-actions">
+                    <div className="planner-nudge-group" aria-label="Geser posisi elemen 5 cm">
+                      <button
+                        type="button"
+                        className="planner-nudge-btn"
+                        aria-label="Geser ke kiri 5 cm"
+                        onClick={() => handleNudgeSelected(-5, 0)}
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        className="planner-nudge-btn"
+                        aria-label="Geser ke belakang 5 cm"
+                        onClick={() => handleNudgeSelected(0, -5)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="planner-nudge-btn"
+                        aria-label="Geser ke depan 5 cm"
+                        onClick={() => handleNudgeSelected(0, 5)}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="planner-nudge-btn"
+                        aria-label="Geser ke kanan 5 cm"
+                        onClick={() => handleNudgeSelected(5, 0)}
+                      >
+                        →
+                      </button>
+                    </div>
                     <button
                       type="button"
                       className="btn btn-secondary"
@@ -796,8 +687,8 @@ export function HabitatPlanner({
                 </div>
               ) : (
                 <p className="planner-inspector-hint">
-                  Klik elemen mana saja pada denah untuk melihat tips penempatan, memutar 90°, atau
-                  menghapusnya
+                  Klik elemen di dalam kandang 3D (atau pilih chip elemen di atas) untuk melihat
+                  tips penempatan, menggeser, memutar 90°, atau menghapusnya
                 </p>
               )}
 

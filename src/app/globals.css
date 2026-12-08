@@ -3653,7 +3653,7 @@ body:has(.product-editor[open]) {
   }
 }
 
-/* Interactive 2D Habitat Planner (/desain-kandang) */
+/* Interactive 3D Habitat Planner (/desain-kandang) */
 .planner-page {
   padding-block: var(--space-6) var(--space-8);
 }
@@ -4036,152 +4036,223 @@ body:has(.product-editor[open]) {
   background: #fffdf8;
 }
 
-.planner-blueprint-frame {
-  background: var(--bg-page);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-card);
-  padding: var(--space-3);
+/* 3D Enclosure Viewport */
+.planner-3d-shell {
   display: flex;
   flex-direction: column;
+  gap: 0.65rem;
+}
+
+.planner-3d-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
 }
 
-.planner-dim-top {
-  text-align: center;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.planner-blueprint-middle {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  gap: 0.45rem;
-  align-items: center;
-}
-
-.planner-dim-left {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  text-align: center;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.planner-canvas {
-  position: relative;
-  width: 100%;
-  max-height: 430px;
-  min-height: 220px;
-  margin-inline: auto;
-  border: 2px solid #594430;
-  border-radius: var(--radius-control);
-  overflow: hidden;
-  user-select: none;
-  touch-action: none;
-}
-
-.planner-canvas.is-land {
-  background-color: #efe3cb;
-  background-image: linear-gradient(to right, rgba(103, 64, 24, 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(103, 64, 24, 0.1) 1px, transparent 1px);
-}
-
-.planner-canvas.is-water {
-  background-color: #d7e8e7;
-  background-image: linear-gradient(to right, rgba(35, 89, 98, 0.12) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(35, 89, 98, 0.12) 1px, transparent 1px);
-}
-
-.planner-zone-labels {
-  position: absolute;
-  inset: 6px 10px auto 10px;
+.planner-3d-presets,
+.planner-3d-zoom {
   display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: rgba(39, 34, 29, 0.5);
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
-.planner-item {
+.planner-3d-btn {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0.3rem 0.72rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--motion-feedback) ease,
+    background-color var(--motion-feedback) ease,
+    color var(--motion-feedback) ease;
+}
+
+.planner-3d-btn:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-surface);
+}
+
+.planner-3d-btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.planner-3d-stage-wrap {
+  position: relative;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+  background: #f5efe6;
+}
+
+.planner-3d-canvas {
+  width: 100%;
+  height: clamp(320px, 46vw, 460px);
+  display: block;
+  touch-action: none;
+  user-select: none;
+}
+
+.planner-3d-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.planner-3d-badges {
   position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+
+.planner-3d-badges span {
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 252, 247, 0.88);
+  border: 1px solid rgba(39, 34, 29, 0.14);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(4px);
+}
+
+.planner-3d-hint {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-control);
+  background: rgba(31, 27, 22, 0.72);
+  color: #f9f6f0;
+  font-size: 0.75rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.planner-3d-items-bar {
   display: flex;
   flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-card);
+  background: var(--bg-page);
+  border: 1px solid var(--border-hairline);
+}
+
+.planner-3d-items-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.planner-3d-items-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.planner-3d-item-chip {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.12rem;
-  padding: 0.25rem;
-  border-radius: 10px;
-  border: 1.5px solid rgba(39, 34, 29, 0.28);
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(39, 34, 29, 0.2);
+  background: var(--bg-surface);
   color: #1f1b16;
   font-family: var(--font-body), system-ui, sans-serif;
-  text-align: center;
-  cursor: grab;
-  touch-action: none;
-  overflow: hidden;
-  box-shadow: 0 2px 6px rgba(31, 27, 22, 0.1);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.planner-item:active {
-  cursor: grabbing;
+.planner-3d-item-chip small {
+  font-size: 0.72rem;
+  opacity: 0.74;
+  font-variant-numeric: tabular-nums;
 }
 
-.planner-item.is-selected {
+.planner-3d-item-chip.is-selected {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent), 0 6px 16px rgba(31, 27, 22, 0.18);
-  z-index: 5;
+  box-shadow: 0 0 0 2px rgba(103, 64, 24, 0.22);
 }
 
-.planner-item.tone-warm {
-  background: rgba(251, 223, 174, 0.94);
+.planner-3d-item-chip.tone-warm {
+  background: #fbe6be;
   border-color: #a15c1b;
 }
 
-.planner-item.tone-uv {
-  background: rgba(235, 229, 252, 0.94);
+.planner-3d-item-chip.tone-uv {
+  background: #ebe5fc;
   border-color: #5a468c;
 }
 
-.planner-item.tone-shelter {
-  background: rgba(226, 212, 193, 0.96);
+.planner-3d-item-chip.tone-shelter {
+  background: #e8dac7;
   border-color: #6b4e33;
 }
 
-.planner-item.tone-water {
-  background: rgba(196, 232, 236, 0.95);
+.planner-3d-item-chip.tone-water {
+  background: #cdebf0;
   border-color: #266b75;
 }
 
-.planner-item.tone-earth {
-  background: rgba(217, 228, 203, 0.95);
+.planner-3d-item-chip.tone-earth {
+  background: #dde8cf;
   border-color: #4b5a39;
 }
 
-.planner-item.tone-sensor {
-  background: rgba(248, 245, 240, 0.96);
+.planner-3d-item-chip.tone-sensor {
+  background: #f5f2ec;
   border-color: #55504a;
 }
 
-.planner-item-label {
-  font-size: 0.74rem;
-  font-weight: 700;
-  line-height: 1.15;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.planner-3d-fallback {
+  padding: 1.5rem;
+  border-radius: var(--radius-card);
+  border: 1px dashed var(--border-control);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 0.92rem;
 }
 
-.planner-item-size {
-  font-size: 0.66rem;
-  color: rgba(31, 27, 22, 0.72);
-  font-variant-numeric: tabular-nums;
+.planner-nudge-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.planner-nudge-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.planner-nudge-btn:hover {
+  border-color: var(--accent);
+  background: #fffdf8;
 }
 
 .planner-inspector {
