@@ -224,11 +224,32 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
             <p className="detail-description">{withoutTrailingPeriod(product.description)}</p>
 
+            {speciesEntry?.careWarning && (
+              <div
+                className={`species-warning-box is-${speciesEntry.cautionLevel}`}
+                role="note"
+              >
+                <WarningCircle size={20} weight="duotone" aria-hidden="true" />
+                <div>
+                  <strong>
+                    {speciesEntry.cautionLevel === "high"
+                      ? "Peringatan keamanan & pemeliharaan khusus"
+                      : "Catatan ukuran & kesiapan ruang"}
+                  </strong>
+                  <p>{withoutTrailingPeriod(speciesEntry.careWarning)}</p>
+                </div>
+              </div>
+            )}
+
             {bundle ? (
               <section className="bundle-contents" aria-labelledby="bundle-contents-heading">
-                <h2 id="bundle-contents-heading">Isi paket</h2>
+                <h2 id="bundle-contents-heading">Isi paket ({bundle.habitat === "darat" ? "Kategori Kura-kura Darat" : "Kategori Kura-kura Air"})</h2>
+                <div className="bundle-species-highlight">
+                  <strong>Hewan didapat: {bundle.includedSpecies}</strong>
+                  <span>{bundle.recommendedSizeNote}</span>
+                </div>
                 <ul>{bundle.items.map(item => <li key={item.name}><span>{item.name}</span><span>{formatRupiah(item.price)}</span></li>)}</ul>
-                <p>Jenis kura-kura dan ukuran habitat dikonfirmasi saat pemesanan, panduan perawatan bisa dibaca melalui tautan di bawah</p>
+                <p>Kandang/akuarium dan perlengkapan sudah disesuaikan untuk {bundle.includedSpecies}. Ingin ubah ukuran lahan? Coba <Link href={`/desain-kandang?jenis=${bundle.includedSpeciesSlug}`}>Desain Kandang 2D</Link></p>
               </section>
             ) : (
               <>

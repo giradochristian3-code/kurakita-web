@@ -11,8 +11,20 @@ export const HABITAT_LIMITS = {
 } as const;
 
 export type HabitatType = "land" | "water";
-
+export type TurtleSizeTier = "baby" | "juvenile" | "adult";
 export type SpaceStatus = "ideal" | "compact" | "too_small";
+
+export interface TurtleSizeOption {
+  id: TurtleSizeTier;
+  label: string;
+  rangeText: string;
+}
+
+export const TURTLE_SIZE_OPTIONS: TurtleSizeOption[] = [
+  { id: "baby", label: "Baby", rangeText: "5 hingga 8 cm" },
+  { id: "juvenile", label: "Remaja", rangeText: "10 hingga 18 cm" },
+  { id: "adult", label: "Dewasa", rangeText: "> 20 cm" },
+];
 
 export interface SpeciesSpaceProfile {
   slug: string;
@@ -20,7 +32,10 @@ export interface SpeciesSpaceProfile {
   minWidthCm: number;
   idealLengthCm: number;
   idealWidthCm: number;
+  adultMinLengthCm: number;
+  adultMinWidthCm: number;
   growthNote: string;
+  sizeRecommendationNote: string;
 }
 
 export const SPECIES_SPACE_PROFILES: Record<string, SpeciesSpaceProfile> = {
@@ -30,8 +45,12 @@ export const SPECIES_SPACE_PROFILES: Record<string, SpeciesSpaceProfile> = {
     minWidthCm: 55,
     idealLengthCm: 140,
     idealWidthCm: 80,
+    adultMinLengthCm: 220,
+    adultMinWidthCm: 120,
     growthNote:
-      "Ukuran ini untuk kandang awal baby/juvenile. Saat dewasa Sulcata tumbuh sangat besar sehingga membutuhkan area halaman atau kandang luar ruangan yang jauh lebih luas.",
+      "Kandang indoor hanya untuk tahap baby hingga remaja awal. Saat dewasa Sulcata dapat melampaui 60 cm dan membutuhkan area outdoor luas berpagar kokoh.",
+    sizeRecommendationNote:
+      "Untuk lahan indoor 100 x 60 cm, mulai dari Sulcata Baby (5-6 cm). Jika memilih remaja/dewasa, siapkan ruang minimal 150 hingga 220+ cm.",
   },
   "kura-kura-darat-pardalis": {
     slug: "kura-kura-darat-pardalis",
@@ -39,8 +58,12 @@ export const SPECIES_SPACE_PROFILES: Record<string, SpeciesSpaceProfile> = {
     minWidthCm: 55,
     idealLengthCm: 130,
     idealWidthCm: 75,
+    adultMinLengthCm: 180,
+    adultMinWidthCm: 100,
     growthNote:
-      "Cocok untuk tahap awal hingga remaja. Siapkan perluasan kandang kering saat panjang tempurung bertambah menuju ukuran dewasa (30 hingga 45 cm).",
+      "Cocok untuk kandang kering hangat tahap awal hingga remaja. Siapkan perluasan ruang saat panjang tempurung mendekati dewasa (30 hingga 45 cm).",
+    sizeRecommendationNote:
+      "Ideal dimulai dari ukuran Baby (5-7 cm) pada kandang meja indoor 100 x 60 cm, lalu naik ke 140 x 80 cm saat remaja.",
   },
   "kura-kura-darat-redfoot": {
     slug: "kura-kura-darat-redfoot",
@@ -48,8 +71,12 @@ export const SPECIES_SPACE_PROFILES: Record<string, SpeciesSpaceProfile> = {
     minWidthCm: 50,
     idealLengthCm: 120,
     idealWidthCm: 70,
+    adultMinLengthCm: 160,
+    adultMinWidthCm: 90,
     growthNote:
-      "Red-foot menyukai sudut teduh berkelembapan sedang dan ruang jelajah yang cukup untuk memisahkan zona hangat dari tempat berlindung.",
+      "Red-foot membutuhkan kelembapan sedang, sudut teduh, dan ruang jelajah yang memisahkan titik hangat dari tempat berlindung.",
+    sizeRecommendationNote:
+      "Baby (6-7 cm) nyaman di kandang indoor 100 x 60 cm; dewasa (25-35 cm) disarankan minimal 160 x 90 cm.",
   },
   "kura-kura-darat-russian": {
     slug: "kura-kura-darat-russian",
@@ -57,8 +84,38 @@ export const SPECIES_SPACE_PROFILES: Record<string, SpeciesSpaceProfile> = {
     minWidthCm: 45,
     idealLengthCm: 110,
     idealWidthCm: 60,
+    adultMinLengthCm: 120,
+    adultMinWidthCm: 60,
     growthNote:
-      "Russian adalah salah satu kura-kura darat paling ringkas, tetapi tetap aktif berjalan dan menggali sehingga butuh dinding kandang kokoh.",
+      "Salah satu kura-kura darat paling ringkas (dewasa 15 hingga 20 cm), tetap membutuhkan dinding kandang kokoh setinggi minimal 30 cm karena suka memanjat dan menggali.",
+    sizeRecommendationNote:
+      "Sangat cocok untuk kandang meja indoor 100 x 60 cm hingga 120 x 60 cm dari tahap juvenile sampai dewasa.",
+  },
+  "kura-kura-darat-hermann": {
+    slug: "kura-kura-darat-hermann",
+    minLengthCm: 75,
+    minWidthCm: 45,
+    idealLengthCm: 110,
+    idealWidthCm: 60,
+    adultMinLengthCm: 120,
+    adultMinWidthCm: 60,
+    growthNote:
+      "Ukuran dewasa tetap ringkas (15 hingga 20 cm), sangat sesuai untuk kandang meja kayu indoor dengan lampu UVB dan ventilasi terbuka.",
+    sizeRecommendationNote:
+      "Baby (6-7 cm) hingga dewasa nyaman di kandang meja kayu indoor 100 x 60 cm sampai 120 x 60 cm.",
+  },
+  "kura-kura-darat-aldabra": {
+    slug: "kura-kura-darat-aldabra",
+    minLengthCm: 120,
+    minWidthCm: 70,
+    idealLengthCm: 180,
+    idealWidthCm: 100,
+    adultMinLengthCm: 300,
+    adultMinWidthCm: 180,
+    growthNote:
+      "Aldabra adalah kura-kura raksasa (dewasa > 90 cm, bobot > 100 kg). Kandang indoor hanya sementara saat baby; wajib lahan halaman outdoor sangat luas saat remaja hingga dewasa.",
+    sizeRecommendationNote:
+      "Hanya mulai dari Baby (8-10 cm) bila ruang awal indoor minimal 120 x 70 cm dan Anda sudah menyiapkan lahan halaman outdoor > 300 x 180 cm untuk masa dewasa.",
   },
   "kura-kura-air-brazil": {
     slug: "kura-kura-air-brazil",
@@ -66,8 +123,12 @@ export const SPECIES_SPACE_PROFILES: Record<string, SpeciesSpaceProfile> = {
     minWidthCm: 40,
     idealLengthCm: 110,
     idealWidthCm: 50,
+    adultMinLengthCm: 130,
+    adultMinWidthCm: 60,
     growthNote:
-      "Brazil tumbuh cukup cepat saat dewasa. Makin panjang akuarium, makin stabil kualitas air dan makin lega ruang berenangnya.",
+      "Brazil tumbuh cepat hingga 20-28 cm. Akuarium panjang membantu menjaga air tetap jernih dan memberi jalur renang lega.",
+    sizeRecommendationNote:
+      "Baby (5-7 cm) cocok di akuarium 80 x 40 cm; remaja naik ke 100 x 50 cm; dewasa minimal 130 x 60 cm.",
   },
   "kura-kura-air-ambon": {
     slug: "kura-kura-air-ambon",
@@ -75,8 +136,12 @@ export const SPECIES_SPACE_PROFILES: Record<string, SpeciesSpaceProfile> = {
     minWidthCm: 40,
     idealLengthCm: 100,
     idealWidthCm: 50,
+    adultMinLengthCm: 120,
+    adultMinWidthCm: 55,
     growthNote:
-      "Kura-kura Ambon bersifat semi-akuatik sehingga membutuhkan porsi daratan kering yang landai sekaligus kolam renang dangkal hingga sedang.",
+      "Bersifat semi-akuatik sehingga membutuhkan porsi daratan kering landai yang luas dan kedalaman air dangkal hingga sedang agar mudah mengambil napas.",
+    sizeRecommendationNote:
+      "Juvenile (8-10 cm) nyaman di akuarium semi-akuatik 80 x 40 cm hingga 100 x 50 cm dengan 35-40% area daratan landai.",
   },
   "kura-kura-air-common-musk": {
     slug: "kura-kura-air-common-musk",
@@ -84,8 +149,12 @@ export const SPECIES_SPACE_PROFILES: Record<string, SpeciesSpaceProfile> = {
     minWidthCm: 35,
     idealLengthCm: 90,
     idealWidthCm: 45,
+    adultMinLengthCm: 90,
+    adultMinWidthCm: 45,
     growthNote:
-      "Common Musk berukuran dewasa ringkas (8 hingga 13 cm), cocok untuk akuarium indoor yang rapi dengan batu atau kayu pijakan mendekati permukaan.",
+      "Common Musk berukuran dewasa kecil (8 hingga 13 cm), pilihan paling hemat ruang untuk akuarium indoor dengan kayu atau batu pijakan menuju permukaan.",
+    sizeRecommendationNote:
+      "Baby (4-6 cm) sampai dewasa (8-13 cm) sangat nyaman di akuarium kaca indoor 80 x 40 cm hingga 90 x 45 cm.",
   },
   "kura-kura-air-mississippi-map": {
     slug: "kura-kura-air-mississippi-map",
@@ -93,19 +162,62 @@ export const SPECIES_SPACE_PROFILES: Record<string, SpeciesSpaceProfile> = {
     minWidthCm: 40,
     idealLengthCm: 110,
     idealWidthCm: 50,
+    adultMinLengthCm: 120,
+    adultMinWidthCm: 55,
     growthNote:
-      "Mississippi Map perenang aktif yang peka terhadap kualitas air, jadi ruang berenang terbuka dan filtrasi kuat sangat membantu.",
+      "Perenang lincah yang sensitif terhadap kualitas air, membutuhkan filtrasi kuat serta platform berjemur yang benar-benar kering.",
+    sizeRecommendationNote:
+      "Baby (5-7 cm) cocok di akuarium 80 x 40 cm; remaja-dewasa disarankan 100 x 50 cm sampai 120 x 55 cm.",
+  },
+  "kura-kura-air-cst": {
+    slug: "kura-kura-air-cst",
+    minLengthCm: 90,
+    minWidthCm: 45,
+    idealLengthCm: 130,
+    idealWidthCm: 60,
+    adultMinLengthCm: 180,
+    adultMinWidthCm: 80,
+    growthNote:
+      "CST tumbuh besar (25-45 cm) dengan gigitan sangat kuat. Wajib akuarium kaca tebal bertutup pengaman atau bak kolam fiber kokoh saat remaja hingga dewasa.",
+    sizeRecommendationNote:
+      "Baby (6-8 cm) butuh minimal 90 x 45 cm kaca tebal; remaja minimal 120 x 60 cm; dewasa wajib bak kolam/akuarium heavy-duty >= 180 x 80 cm.",
+  },
+  "kura-kura-air-ast": {
+    slug: "kura-kura-air-ast",
+    minLengthCm: 100,
+    minWidthCm: 50,
+    idealLengthCm: 150,
+    idealWidthCm: 70,
+    adultMinLengthCm: 220,
+    adultMinWidthCm: 100,
+    growthNote:
+      "AST tumbuh sangat besar (bisa > 50-70 cm) dengan kekuatan gigitan ekstrem. Tidak cocok untuk akuarium tipis; saat dewasa wajib kolam/bak heavy-duty sangat luas dan aman.",
+    sizeRecommendationNote:
+      "Baby (6-8 cm) minimal akuarium heavy-duty 100 x 50 cm (kaca >= 10 mm) bertutup terkunci; dewasa wajib kolam fiber/beton >= 220 x 100 cm.",
   },
 };
+
+export interface IndoorEnclosureRecommendation {
+  key: string;
+  name: string;
+  dimensionsSpec: string;
+  materialSpec: string;
+  priceRupiah: number;
+  reason: string;
+}
 
 export interface SpaceEvaluation {
   status: SpaceStatus;
   areaCm2: number;
   areaM2: number;
+  requiredMinLengthCm: number;
+  requiredMinWidthCm: number;
   headline: string;
   summary: string;
   growthNote: string;
+  sizeRecommendationNote: string;
   suggestedAlternativeSlug: string | null;
+  enclosure: IndoorEnclosureRecommendation;
   profile: SpeciesSpaceProfile;
 }
 
@@ -132,22 +244,145 @@ export function getSpeciesEntry(slug: string): SpeciesCatalogEntry {
   );
 }
 
+export function recommendIndoorEnclosure(
+  entry: SpeciesCatalogEntry,
+  sizeTier: TurtleSizeTier,
+  lengthCm: number,
+  widthCm: number
+): IndoorEnclosureRecommendation {
+  if (entry.habitat === "land") {
+    const isGiantOrLarge =
+      entry.product.slug === "kura-kura-darat-aldabra" ||
+      (entry.product.slug === "kura-kura-darat-sulcata" && sizeTier === "adult") ||
+      lengthCm >= 180;
+
+    if (isGiantOrLarge) {
+      return {
+        key: "kandang-indoor-custom-besar",
+        name: "Kandang Indoor / Semi-Outdoor Custom Berdinding Kokoh",
+        dimensionsSpec: `${Math.max(180, lengthCm)} x ${Math.max(100, widthCm)} x tinggi 45 cm`,
+        materialSpec: "Rangka kayu solid / bata ringan tahan dorong, ventilasi terbuka + dudukan lampu ganda",
+        priceRupiah: 1250000,
+        reason:
+          "Kura-kura darat berukuran besar atau lahan luas memerlukan dinding tinggi dan rangka ekstra kuat agar tidak mudah didorong atau dipanjat.",
+      };
+    }
+
+    if (lengthCm >= 120 || sizeTier !== "baby") {
+      return {
+        key: "kandang-meja-kayu-indoor-140x80",
+        name: "Kandang Meja Kayu Indoor (Tortoise Table) 140 x 80 cm",
+        dimensionsSpec: "140 x 80 x tinggi 35 cm (atau sesuai lahan)",
+        materialSpec: "Kayu lapis finishing tahan lembap, alas pelapis kedap air, atas terbuka berjaring opsional",
+        priceRupiah: 580000,
+        reason:
+          "Memberi pemisahan zona hangat dan zona teduh yang lega untuk kura-kura darat remaja atau ruang indoor menengah.",
+      };
+    }
+
+    return {
+      key: "kandang-meja-kayu-indoor-100x60",
+      name: "Kandang Meja Kayu Indoor (Tortoise Table) 100 x 60 cm",
+      dimensionsSpec: "100 x 60 x tinggi 30 cm",
+      materialSpec: "Kayu solid/multipleks berlapis pelindung lembap, sirkulasi udara baik, cocok di dalam ruangan",
+      priceRupiah: 350000,
+      reason:
+        "Ukuran ideal untuk kura-kura darat baby atau spesies ringkas seperti Russian dan Hermann's di dalam ruangan.",
+    };
+  }
+
+  const isHeavyDuty =
+    entry.cautionLevel === "high" || sizeTier === "adult" || lengthCm >= 120;
+
+  if (isHeavyDuty) {
+    return {
+      key: "akuarium-heavy-duty-indoor-120x60",
+      name: "Akuarium Kaca Heavy-Duty / Bak Kolam Indoor + Tutup Pengaman",
+      dimensionsSpec: `${Math.max(120, lengthCm)} x ${Math.max(60, widthCm)} x tinggi 55 cm`,
+      materialSpec:
+        entry.cautionLevel === "high"
+          ? "Kaca tebal 10 hingga 12 mm (atau bak fiber tebal) wajib dilengkapi tutup berpengunci aman"
+          : "Kaca tebal 10 mm dengan sabuk penguat atas dan sirkulasi filtrasi besar",
+      priceRupiah: 950000,
+      reason:
+        entry.cautionLevel === "high"
+          ? "Wajib kaca tebal / bak heavy-duty bertutup pengaman untuk CST & AST karena bobot tubuh besar dan risiko gigitan tinggi."
+          : "Menahan volume air besar dengan stabil untuk kura-kura air dewasa atau akuarium indoor panjang.",
+    };
+  }
+
+  if (lengthCm >= 95 || sizeTier === "juvenile") {
+    return {
+      key: "akuarium-kaca-indoor-100x50",
+      name: "Akuarium Kaca Indoor 100 x 50 x 50 cm (Kaca 8 mm)",
+      dimensionsSpec: "100 x 50 x tinggi 50 cm",
+      materialSpec: "Kaca bening 8 mm dengan lem silikon akuarium dan alas busa peredam",
+      priceRupiah: 495000,
+      reason:
+        "Ruang berenang lega dan stabil untuk kura-kura air remaja seperti Brazil, Ambon, atau Mississippi Map.",
+    };
+  }
+
+  return {
+    key: "akuarium-kaca-indoor-80x40",
+    name: "Akuarium Kaca Indoor 80 x 40 x 40 cm (Kaca 6 mm)",
+    dimensionsSpec: "80 x 40 x tinggi 40 cm",
+    materialSpec: "Kaca bening 6 mm rapi untuk ruang tamu atau kamar, mudah dipasangi lampu jepit dan filter",
+    priceRupiah: 295000,
+    reason:
+      "Pilihan indoor ringkas untuk kura-kura air baby atau spesies dewasa kecil seperti Common Musk.",
+  };
+}
+
 export function evaluateHabitatSpace(
   speciesSlug: string,
   rawLengthCm: number,
-  rawWidthCm: number
+  rawWidthCm: number,
+  sizeTier: TurtleSizeTier = "baby"
 ): SpaceEvaluation {
   const entry = getSpeciesEntry(speciesSlug);
   const { lengthCm, widthCm } = clampDimensions(rawLengthCm, rawWidthCm);
   const profile =
     SPECIES_SPACE_PROFILES[entry.product.slug] ?? SPECIES_SPACE_PROFILES["kura-kura-darat-sulcata"];
 
+  const requiredMinLengthCm =
+    sizeTier === "adult"
+      ? profile.adultMinLengthCm
+      : sizeTier === "juvenile"
+        ? Math.round((profile.minLengthCm + profile.adultMinLengthCm) / 2)
+        : profile.minLengthCm;
+
+  const requiredMinWidthCm =
+    sizeTier === "adult"
+      ? profile.adultMinWidthCm
+      : sizeTier === "juvenile"
+        ? Math.round((profile.minWidthCm + profile.adultMinWidthCm) / 2)
+        : profile.minWidthCm;
+
+  const targetIdealLengthCm =
+    sizeTier === "adult"
+      ? Math.round(profile.adultMinLengthCm * 1.15)
+      : sizeTier === "juvenile"
+        ? Math.max(profile.idealLengthCm, Math.round(requiredMinLengthCm * 1.15))
+        : profile.idealLengthCm;
+
+  const targetIdealWidthCm =
+    sizeTier === "adult"
+      ? Math.round(profile.adultMinWidthCm * 1.1)
+      : sizeTier === "juvenile"
+        ? Math.max(profile.idealWidthCm, Math.round(requiredMinWidthCm * 1.1))
+        : profile.idealWidthCm;
+
   const areaCm2 = lengthCm * widthCm;
   const areaM2 = Number((areaCm2 / 10_000).toFixed(2));
-  const minArea = profile.minLengthCm * profile.minWidthCm;
-  const idealArea = profile.idealLengthCm * profile.idealWidthCm;
+  const minArea = requiredMinLengthCm * requiredMinWidthCm;
+  const idealArea = targetIdealLengthCm * targetIdealWidthCm;
 
-  if (lengthCm < profile.minLengthCm || widthCm < profile.minWidthCm || areaCm2 < minArea) {
+  const enclosure = recommendIndoorEnclosure(entry, sizeTier, lengthCm, widthCm);
+  const sizeLabel =
+    TURTLE_SIZE_OPTIONS.find((opt) => opt.id === sizeTier)?.label.toLowerCase() ?? "baby";
+
+  if (lengthCm < requiredMinLengthCm || widthCm < requiredMinWidthCm || areaCm2 < minArea) {
     const suggestedAlternativeSlug =
       entry.habitat === "land"
         ? entry.product.slug === "kura-kura-darat-russian"
@@ -161,27 +396,35 @@ export function evaluateHabitatSpace(
       status: "too_small",
       areaCm2,
       areaM2,
-      headline: "Lahan masih terlalu sempit untuk jenis ini",
-      summary: `Untuk ${entry.shortName}, ukuran awal yang disarankan minimal ${profile.minLengthCm} x ${profile.minWidthCm} cm agar zona hangat dan area teduh/gerak tetap terpisah.`,
+      requiredMinLengthCm,
+      requiredMinWidthCm,
+      headline: `Lahan terlalu sempit untuk ${entry.shortName} ukuran ${sizeLabel}`,
+      summary: `Untuk ${entry.shortName} tahap ${sizeLabel}, ukuran minimal yang disarankan adalah ${requiredMinLengthCm} x ${requiredMinWidthCm} cm agar ruang gerak dan pemisahan zona suhu tetap aman.`,
       growthNote: profile.growthNote,
+      sizeRecommendationNote: profile.sizeRecommendationNote,
       suggestedAlternativeSlug,
+      enclosure,
       profile,
     };
   }
 
   if (
-    lengthCm >= profile.idealLengthCm &&
-    widthCm >= profile.idealWidthCm &&
+    lengthCm >= targetIdealLengthCm &&
+    widthCm >= targetIdealWidthCm &&
     areaCm2 >= idealArea
   ) {
     return {
       status: "ideal",
       areaCm2,
       areaM2,
-      headline: "Ukuran lahan lega dan ideal untuk memulai",
-      summary: `Luas ${lengthCm} x ${widthCm} cm (${areaM2} m²) memberi ruang gerak nyaman untuk menata zona berjemur, area teduh, dan perlengkapan ${entry.shortName}.`,
+      requiredMinLengthCm,
+      requiredMinWidthCm,
+      headline: `Ukuran lahan lega dan ideal untuk ${entry.shortName} (${sizeLabel})`,
+      summary: `Luas ${lengthCm} x ${widthCm} cm (${areaM2} m²) memberi ruang gerak nyaman untuk menata zona berjemur, area teduh, dan perlengkapan.`,
       growthNote: profile.growthNote,
+      sizeRecommendationNote: profile.sizeRecommendationNote,
       suggestedAlternativeSlug: null,
+      enclosure,
       profile,
     };
   }
@@ -190,10 +433,14 @@ export function evaluateHabitatSpace(
     status: "compact",
     areaCm2,
     areaM2,
-    headline: "Cocok untuk kandang awal (ukuran ringkas)",
-    summary: `Luas ${lengthCm} x ${widthCm} cm (${areaM2} m²) memenuhi batas awal ${entry.shortName}. Gunakan penataan efisien agar area gerak tetap lega.`,
+    requiredMinLengthCm,
+    requiredMinWidthCm,
+    headline: `Cukup untuk ${entry.shortName} (${sizeLabel}) dengan tata letak ringkas`,
+    summary: `Luas ${lengthCm} x ${widthCm} cm (${areaM2} m²) memenuhi batas minimal (${requiredMinLengthCm} x ${requiredMinWidthCm} cm). Atur elemen seefisien mungkin agar ruang jelajah tetap terbuka.`,
     growthNote: profile.growthNote,
+    sizeRecommendationNote: profile.sizeRecommendationNote,
     suggestedAlternativeSlug: null,
+    enclosure,
     profile,
   };
 }
@@ -291,11 +538,13 @@ export function buildHabitatRecommendations(
   speciesSlug: string,
   rawLengthCm: number,
   rawWidthCm: number,
-  dbProducts: Product[]
+  dbProducts: Product[],
+  sizeTier: TurtleSizeTier = "baby"
 ): RecommendedItem[] {
   const entry = getSpeciesEntry(speciesSlug);
   const { lengthCm, widthCm } = clampDimensions(rawLengthCm, rawWidthCm);
   const areaM2 = (lengthCm * widthCm) / 10_000;
+  const enclosure = recommendIndoorEnclosure(entry, sizeTier, lengthCm, widthCm);
 
   const dbSpecies = dbProducts.find((item) => item.slug === entry.product.slug);
   const speciesProduct = dbSpecies ?? entry.product;
@@ -308,10 +557,25 @@ export function buildHabitatRecommendations(
       category: "turtle",
       priceRupiah: speciesProduct.price_rupiah,
       quantity: 1,
-      reason: `Hewan utama pilihan (${entry.product.size_note || entry.shortName}).`,
+      reason: `Hewan pilihan (${entry.product.size_note || entry.shortName}).`,
       essential: true,
       availability: speciesProduct.availability,
       imagePath: speciesProduct.image_path,
+    },
+    {
+      key: enclosure.key,
+      slug: null,
+      name: enclosure.name,
+      category: "equipment",
+      priceRupiah: enclosure.priceRupiah,
+      quantity: 1,
+      reason: `${enclosure.dimensionsSpec}. ${enclosure.reason}`,
+      essential: true,
+      availability: "available",
+      imagePath:
+        entry.habitat === "land"
+          ? "/images/kurakita-land-category.webp"
+          : "/images/kurakita-hero.webp",
     },
   ];
 
@@ -401,11 +665,13 @@ export function buildHabitatRecommendations(
         name: filter.name,
         category: "equipment",
         priceRupiah: filter.priceRupiah,
-        quantity: lengthCm >= 120 ? 2 : 1,
+        quantity: lengthCm >= 120 || entry.cautionLevel === "high" ? 2 : 1,
         reason:
-          lengthCm >= 120
-            ? "Tangki panjang (>= 120 cm) membutuhkan sirkulasi filtrasi ekstra (2 unit internal atau upgrade filter eksternal)."
-            : "Menjaga sirkulasi dan kejernihan air harian pada akuarium kura-kura air.",
+          entry.cautionLevel === "high"
+            ? "CST/AST menghasilkan limbah pakan karnivora lebih banyak; gunakan filtrasi ganda atau upgrade ke filter canister eksternal."
+            : lengthCm >= 120
+              ? "Tangki panjang (>= 120 cm) membutuhkan sirkulasi filtrasi ekstra (2 unit internal atau upgrade filter eksternal)."
+              : "Menjaga sirkulasi dan kejernihan air harian pada akuarium kura-kura air.",
         essential: true,
         availability: filter.availability,
         imagePath: filter.imagePath,
@@ -417,7 +683,10 @@ export function buildHabitatRecommendations(
         category: "equipment",
         priceRupiah: platform.priceRupiah,
         quantity: 1,
-        reason: "Area daratan kering bertanjakan landai supaya kura-kura bisa naik dan mengeringkan tempurung.",
+        reason:
+          entry.cautionLevel === "high"
+            ? "Memberi area pijakan landai agar kura-kura tetap mudah naik ke permukaan untuk bernapas atau berjemur sesekali."
+            : "Area daratan kering bertanjakan landai supaya kura-kura bisa naik dan mengeringkan tempurung.",
         essential: true,
         availability: platform.availability,
         imagePath: platform.imagePath,
@@ -429,7 +698,7 @@ export function buildHabitatRecommendations(
         category: "equipment",
         priceRupiah: uvb.priceRupiah,
         quantity: 1,
-        reason: "Dipasang mengarah ke platform berjemur untuk kebutuhan paparan UVB harian.",
+        reason: "Dipasang mengarah ke area permukaan/berjemur untuk kebutuhan paparan UVB harian.",
         essential: true,
         availability: uvb.availability,
         imagePath: uvb.imagePath,
@@ -441,7 +710,7 @@ export function buildHabitatRecommendations(
         category: "equipment",
         priceRupiah: heat.priceRupiah,
         quantity: 1,
-        reason: "Menghangatkan permukaan platform berjemur agar kura-kura mau naik dan mengeringkan badan.",
+        reason: "Menghangatkan area berjemur di atas air agar kura-kura nyaman mengeringkan badan.",
         essential: true,
         availability: heat.availability,
         imagePath: heat.imagePath,
@@ -465,12 +734,28 @@ export function buildHabitatRecommendations(
         category: "equipment",
         priceRupiah: pellets.priceRupiah,
         quantity: 1,
-        reason: "Pakan harian praktis untuk kura-kura air, tetap kombinasikan sesuai petunjuk kemasan dan jenis.",
+        reason: "Pakan harian praktis untuk kura-kura air, tetap kombinasikan sesuai kebutuhan spesies.",
         essential: false,
         availability: pellets.availability,
         imagePath: pellets.imagePath,
       }
     );
+
+    if (entry.cautionLevel === "high") {
+      items.push({
+        key: "pinset-pakan-panjang-stainless",
+        slug: null,
+        name: "Pinset Pakan Panjang Stainless 30 cm (Alat Bantu Aman)",
+        category: "equipment",
+        priceRupiah: 45000,
+        quantity: 1,
+        reason:
+          "Wajib untuk CST & AST agar jari selalu berada pada jarak aman saat memberi makan (dilarang memberi makan langsung dengan tangan kosong).",
+        essential: true,
+        availability: "available",
+        imagePath: null,
+      });
+    }
   }
 
   return items;
@@ -776,8 +1061,10 @@ export function analyzeLayoutTips(
 export function buildPlannerWhatsAppAction(params: {
   phoneNumber: string;
   speciesName: string;
+  sizeTierLabel: string;
   lengthCm: number;
   widthCm: number;
+  enclosureName: string;
   selectedItems: RecommendedItem[];
   canvasItems: PlacedCanvasItem[];
   plannerUrl: string;
@@ -785,8 +1072,10 @@ export function buildPlannerWhatsAppAction(params: {
   const {
     phoneNumber,
     speciesName,
+    sizeTierLabel,
     lengthCm,
     widthCm,
+    enclosureName,
     selectedItems,
     canvasItems,
     plannerUrl,
@@ -827,8 +1116,9 @@ export function buildPlannerWhatsAppAction(params: {
 
   const message = [
     "Halo KuraKita, saya baru merancang kandang di web dan ingin konsultasi / memesan:",
-    `Jenis kura-kura: ${speciesName}`,
+    `Jenis kura-kura: ${speciesName} (ukuran ${sizeTierLabel})`,
     `Ukuran lahan: ${lengthCm} x ${widthCm} cm (${areaM2} m²)`,
+    `Rekomendasi kandang/akuarium: ${enclosureName}`,
     "Kebutuhan yang dipilih:",
     ...itemLines,
     `Estimasi total: ${formatRupiah(total)}`,

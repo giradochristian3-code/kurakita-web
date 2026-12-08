@@ -127,6 +127,14 @@ export function SpeciesExplorer({ dbProducts }: SpeciesExplorerProps) {
                       <span className="species-option-name">
                         {entry.shortName}
                       </span>
+                      {entry.cautionBadge && (
+                        <span
+                          className={`species-caution-chip is-${entry.cautionLevel}`}
+                        >
+                          <WarningCircle size={12} weight="fill" aria-hidden="true" />
+                          <span>{entry.cautionBadge}</span>
+                        </span>
+                      )}
                       {entry.product.scientific_name && (
                         <span className="species-option-latin">
                           {entry.product.scientific_name}
@@ -225,6 +233,23 @@ export function SpeciesExplorer({ dbProducts }: SpeciesExplorerProps) {
               <p className="species-detail-desc">
                 {withoutTrailingPeriod(product.description)}
               </p>
+
+              {selectedEntry.careWarning && (
+                <div
+                  className={`species-warning-box is-${selectedEntry.cautionLevel}`}
+                  role="note"
+                >
+                  <WarningCircle size={19} weight="duotone" aria-hidden="true" />
+                  <div>
+                    <strong>
+                      {selectedEntry.cautionLevel === "high"
+                        ? "Peringatan keamanan & pemeliharaan khusus"
+                        : "Catatan ukuran & kesiapan ruang"}
+                    </strong>
+                    <p>{withoutTrailingPeriod(selectedEntry.careWarning)}</p>
+                  </div>
+                </div>
+              )}
 
               <dl className="species-traits">
                 <div>

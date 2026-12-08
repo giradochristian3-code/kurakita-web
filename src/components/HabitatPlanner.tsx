@@ -36,9 +36,11 @@ import {
   evaluateHabitatSpace,
   getElementSpec,
   HABITAT_LIMITS,
+  TURTLE_SIZE_OPTIONS,
   type CanvasItemKind,
   type HabitatType,
   type PlacedCanvasItem,
+  type TurtleSizeTier,
 } from "@/lib/habitat-planner";
 import type { Product } from "@/lib/types";
 import { withoutTrailingPeriod } from "@/lib/ui-copy";
@@ -93,6 +95,7 @@ export function HabitatPlanner({
 
   const [habitat, setHabitat] = useState<HabitatType>(defaultEntry.habitat);
   const [speciesSlug, setSpeciesSlug] = useState<string>(defaultEntry.product.slug);
+  const [sizeTier, setSizeTier] = useState<TurtleSizeTier>("baby");
   const [lengthCm, setLengthCm] = useState<number>(defaultEntry.habitat === "land" ? 100 : 90);
   const [widthCm, setWidthCm] = useState<number>(defaultEntry.habitat === "land" ? 60 : 45);
   const [canvasItems, setCanvasItems] = useState<PlacedCanvasItem[]>(() =>
@@ -128,8 +131,8 @@ export function HabitatPlanner({
   );
 
   const evaluation = useMemo(
-    () => evaluateHabitatSpace(activeSpecies.product.slug, lengthCm, widthCm),
-    [activeSpecies.product.slug, lengthCm, widthCm]
+    () => evaluateHabitatSpace(activeSpecies.product.slug, lengthCm, widthCm, sizeTier),
+    [activeSpecies.product.slug, lengthCm, widthCm, sizeTier]
   );
 
   const recommendations = useMemo(
@@ -138,9 +141,10 @@ export function HabitatPlanner({
         activeSpecies.product.slug,
         lengthCm,
         widthCm,
-        dbProducts
+        dbProducts,
+        sizeTier
       ),
-    [activeSpecies.product.slug, lengthCm, widthCm, dbProducts]
+    [activeSpecies.product.slug, lengthCm, widthCm, dbProducts, sizeTier]
   );
 
   const selectedRecommendations = useMemo(
@@ -173,13 +177,18 @@ export function HabitatPlanner({
   const selectedCanvasItem =
     canvasItems.find((item) => item.id === selectedItemId) ?? null;
 
+  const sizeTierOption =
+    TURTLE_SIZE_OPTIONS.find((opt) => opt.id === sizeTier) ?? TURTLE_SIZE_OPTIONS[0];
+
   const whatsappAction = useMemo(
     () =>
       buildPlannerWhatsAppAction({
         phoneNumber: whatsappNumber,
         speciesName: activeSpecies.product.name,
+        sizeTierLabel: `${sizeTierOption.label} (${sizeTierOption.rangeText})`,
         lengthCm,
         widthCm,
+        enclosureName: evaluation.enclosure.name,
         selectedItems: selectedRecommendations,
         canvasItems,
         plannerUrl: `${origin}/desain-kandang`,
@@ -187,8 +196,11 @@ export function HabitatPlanner({
     [
       whatsappNumber,
       activeSpecies.product.name,
+      sizeTierOption.label,
+      sizeTierOption.rangeText,
       lengthCm,
       widthCm,
+      evaluation.enclosure.name,
       selectedRecommendations,
       canvasItems,
       origin,
@@ -454,12 +466,60 @@ export function HabitatPlanner({
                       onClick={() => handleSelectSpecies(entry.product.slug)}
                     >
                       <span className="planner-species-chip-name">{entry.shortName}</span>
+                      {entry.cautionBadge && (
+                        <span
+                          className={`species-caution-chip is-${entry.cautionLevel}`}
+                        >
+                          <WarningCircle size={11} weight="fill" aria-hidden="true" />
+                          <span>{entry.cautionBadge}</span>
+                        </span>
+                      )}
                       <span className="planner-species-chip-price">
                         {formatRupiah(entry.product.price_rupiah)}
                       </span>
                     </button>
                   );
                 })}
+              </div>
+
+              {activeSpecies.careWarning && (
+                <div
+                  className={`species-warning-box is-${activeSpecies.cautionLevel}`}
+                  role="note"
+                >
+                  <WarningCircle size={20} weight="duotone" aria-hidden="true" />
+                  <div>
+                    <strong>
+                      {activeSpecies.cautionLevel === "high"
+                        ? "Peringatan keamanan & pemeliharaan khusus"
+                        : "Catatan ukuran & kesiapan ruang"}
+                    </strong>
+                    <p>{withoutTrailingPeriod(activeSpecies.careWarning)}</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="planner-size-row">
+                <span className="planner-size-heading">Ukuran kura-kura yang direncanakan:</span>
+                <div
+                  className="planner-size-options"
+                  role="radiogroup"
+                  aria-label="Pilih ukuran kura-kura"
+                >
+                  {TURTLE_SIZE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={sizeTier === opt.id}
+                      className={`planner-size-btn${sizeTier === opt.id ? " is-active" : ""}`}
+                      onClick={() => setSizeTier(opt.id)}
+                    >
+                      <strong>{opt.label}</strong>
+                      <span>{opt.rangeText}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="planner-dims-row">
@@ -568,8 +628,21 @@ export function HabitatPlanner({
                   <strong>{evaluation.headline}</strong>
                   <p>{withoutTrailingPeriod(evaluation.summary)}</p>
                   <p className="planner-growth-note">
+                    <strong>Rekomendasi ukuran kura-kura:</strong>{" "}
+                    {withoutTrailingPeriod(evaluation.sizeRecommendationNote)}
+                  </p>
+                  <p className="planner-growth-note">
                     {withoutTrailingPeriod(evaluation.growthNote)}
                   </p>
+                  <div className="planner-enclosure-callout">
+                    <HouseLine size={18} weight="duotone" aria-hidden="true" />
+                    <div>
+                      <strong>Rekomendasi {habitat === "land" ? "kandang indoor" : "akuarium indoor"}: {evaluation.enclosure.name}</strong>
+                      <span>
+                        {evaluation.enclosure.dimensionsSpec} | {evaluation.enclosure.materialSpec}
+                      </span>
+                    </div>
+                  </div>
                   {evaluation.suggestedAlternativeSlug && (
                     <button
                       type="button"

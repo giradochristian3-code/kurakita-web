@@ -12,18 +12,26 @@ import {
 } from "../src/lib/habitat-planner";
 import type { Product } from "../src/lib/types";
 
-test("evaluateHabitatSpace flags too small, compact, and ideal dimensions accurately", () => {
-  const tooSmall = evaluateHabitatSpace("kura-kura-darat-sulcata", 60, 40);
+test("evaluateHabitatSpace flags too small, compact, and ideal dimensions across species and size tiers", () => {
+  const tooSmall = evaluateHabitatSpace("kura-kura-darat-sulcata", 60, 40, "baby");
   assert.equal(tooSmall.status, "too_small");
   assert.equal(tooSmall.suggestedAlternativeSlug, "kura-kura-darat-russian");
 
-  const compact = evaluateHabitatSpace("kura-kura-darat-sulcata", 100, 60);
+  const compact = evaluateHabitatSpace("kura-kura-darat-sulcata", 100, 60, "baby");
   assert.equal(compact.status, "compact");
   assert.equal(compact.areaM2, 0.6);
+  assert.ok(compact.enclosure.name.includes("100 x 60"));
 
-  const ideal = evaluateHabitatSpace("kura-kura-air-common-musk", 100, 50);
+  const adultAldabraIndoor = evaluateHabitatSpace("kura-kura-darat-aldabra", 140, 80, "adult");
+  assert.equal(adultAldabraIndoor.status, "too_small");
+  assert.equal(adultAldabraIndoor.requiredMinLengthCm, 300);
+
+  const ideal = evaluateHabitatSpace("kura-kura-air-common-musk", 100, 50, "baby");
   assert.equal(ideal.status, "ideal");
   assert.equal(ideal.areaM2, 0.5);
+
+  const astIndoor = evaluateHabitatSpace("kura-kura-air-ast", 120, 60, "baby");
+  assert.ok(astIndoor.enclosure.name.includes("Heavy-Duty"));
 
   for (const entry of SPECIES_CATALOG) {
     assert.ok(
@@ -33,7 +41,7 @@ test("evaluateHabitatSpace flags too small, compact, and ideal dimensions accura
   }
 });
 
-test("buildHabitatRecommendations uses live DB prices and includes substrate when present", () => {
+test("buildHabitatRecommendations uses live DB prices, includes indoor enclosure, substrate, and safety forceps for AST/CST", () => {
   const dbProducts: Product[] = [
     {
       id: "db-1",
@@ -79,15 +87,21 @@ test("buildHabitatRecommendations uses live DB prices and includes substrate whe
     },
   ];
 
-  const recs = buildHabitatRecommendations("kura-kura-darat-sulcata", 160, 80, dbProducts);
+  const recs = buildHabitatRecommendations("kura-kura-darat-sulcata", 160, 80, dbProducts, "juvenile");
   const sulcata = recs.find((item) => item.slug === "kura-kura-darat-sulcata");
+  const enclosure = recs.find((item) => item.key.startsWith("kandang-"));
   const uvb = recs.find((item) => item.slug === "lampu-uvb-reptil-fitting-jepit");
   const substrate = recs.find((item) => item.slug === "alas-substrat-coco-husk");
 
   assert.equal(sulcata?.priceRupiah, 550000);
+  assert.ok(enclosure);
   assert.equal(uvb?.quantity, 2);
   assert.ok(substrate);
   assert.ok((substrate?.quantity ?? 0) >= 2);
+
+  const astRecs = buildHabitatRecommendations("kura-kura-air-ast", 120, 60, [], "baby");
+  assert.ok(astRecs.some((item) => item.key === "pinset-pakan-panjang-stainless"));
+  assert.ok(astRecs.some((item) => item.key === "akuarium-heavy-duty-indoor-120x60"));
 });
 
 test("createDefaultLayout stays within bounds and analyzeLayoutTips checks thermal gradient", () => {
@@ -111,14 +125,16 @@ test("createDefaultLayout stays within bounds and analyzeLayoutTips checks therm
 });
 
 test("buildPlannerWhatsAppAction formats custom design and disables when phone is missing", () => {
-  const recs = buildHabitatRecommendations("kura-kura-air-brazil", 90, 45, []);
+  const recs = buildHabitatRecommendations("kura-kura-air-brazil", 90, 45, [], "baby");
   const layout = createDefaultLayout("water", 90, 45);
 
   const disabled = buildPlannerWhatsAppAction({
     phoneNumber: "",
     speciesName: "Kura-kura Air Brazil",
+    sizeTierLabel: "Baby (5 hingga 8 cm)",
     lengthCm: 90,
     widthCm: 45,
+    enclosureName: "Akuarium Kaca Indoor 80 x 40 x 40 cm (Kaca 6 mm)",
     selectedItems: recs,
     canvasItems: layout,
     plannerUrl: "https://kurakita-web.vercel.app/desain-kandang",
@@ -128,9 +144,11 @@ test("buildPlannerWhatsAppAction formats custom design and disables when phone i
   const enabled = buildPlannerWhatsAppAction({
     phoneNumber: "6287741488574",
     speciesName: "Kura-kura Air Brazil",
+    sizeTierLabel: "Baby (5 hingga 8 cm)",
     lengthCm: 90,
     widthCm: 45,
-    selectedItems: recs.slice(0, 2),
+    enclosureName: "Akuarium Kaca Indoor 80 x 40 x 40 cm (Kaca 6 mm)",
+    selectedItems: recs.slice(0, 3),
     canvasItems: layout,
     plannerUrl: "https://kurakita-web.vercel.app/desain-kandang",
   });
@@ -138,6 +156,7 @@ test("buildPlannerWhatsAppAction formats custom design and disables when phone i
   if (enabled.enabled) {
     assert.ok(enabled.href.startsWith("https://wa.me/6287741488574?text="));
     assert.ok(enabled.message.includes("90 x 45 cm"));
+    assert.ok(enabled.message.includes("Akuarium Kaca Indoor"));
     assert.ok(enabled.message.includes("Filter Air Internal Akuarium"));
   }
 });

@@ -174,6 +174,50 @@ const EQUIPMENT_SEEDS: SeedProduct[] = [
     guide_key: "pakan",
     is_demo: false,
   },
+  {
+    slug: "kandang-meja-kayu-indoor-100x60",
+    name: "Kandang Meja Kayu Indoor (Tortoise Table) 100 x 60 cm",
+    category: "equipment",
+    price_rupiah: 350000,
+    description:
+      "Kandang meja kayu khusus dalam ruangan berukuran 100 x 60 x 30 cm dengan sirkulasi udara terbuka untuk kura-kura darat baby hingga spesies dewasa ringkas seperti Russian dan Hermann's.",
+    image_path: "/images/kurakita-land-category.webp",
+    availability: "available",
+    species_name: null,
+    scientific_name: null,
+    size_note: null,
+    origin_note: null,
+    function_text:
+      "Menyediakan ruang kandang indoor kering berventilasi baik dengan dinding kokoh agar kura-kura darat tidak mudah keluar.",
+    usage_text:
+      "Letakkan di permukaan datar dalam ruangan, lapisi dasar dengan substrat aman, dan pasang lampu UVB serta lampu pemanas di salah satu sisi.",
+    compatibility_note:
+      "Cocok untuk kura-kura darat baby (Sulcata, Pardalis, Red-foot) dan spesies dewasa ringkas (Russian, Hermann's).",
+    guide_key: "habitat",
+    is_demo: false,
+  },
+  {
+    slug: "akuarium-kaca-indoor-80x40",
+    name: "Akuarium Kaca Indoor 80 x 40 x 40 cm (Kaca 6 mm)",
+    category: "equipment",
+    price_rupiah: 295000,
+    description:
+      "Akuarium kaca bening ketebalan 6 mm untuk penataan habitat kura-kura air di dalam ruangan, mudah dipasangi filter internal, platform berjemur, dan lampu jepit.",
+    image_path: "/images/kurakita-hero.webp",
+    availability: "available",
+    species_name: null,
+    scientific_name: null,
+    size_note: null,
+    origin_note: null,
+    function_text:
+      "Menjadi tangki air indoor yang jernih dan kokoh untuk kura-kura air muda maupun spesies dewasa kecil.",
+    usage_text:
+      "Letakkan di atas alas busa peredam pada meja kuat, isi air sesuai kebutuhan spesies, lalu lengkapi filter dan area berjemur kering.",
+    compatibility_note:
+      "Cocok untuk Brazil baby, Ambon, Map baby, dan Common Musk hingga dewasa. Untuk CST/AST atau kura-kura air besar gunakan kaca >= 10 mm bertutup pengaman.",
+    guide_key: "habitat",
+    is_demo: false,
+  },
 ];
 
 const INITIAL_PRODUCTS: SeedProduct[] = [...SPECIES_SEEDS, ...EQUIPMENT_SEEDS];
