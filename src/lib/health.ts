@@ -1,6 +1,16 @@
 export type HealthResponsePayload =
-  | { status: "ok"; database: "connected" }
-  | { status: "error"; database: "unavailable" };
+  | {
+      status: "ok";
+      health: "healthy";
+      database: "connected";
+      timestamp: string;
+    }
+  | {
+      status: "error";
+      health: "unhealthy";
+      database: "unavailable";
+      timestamp: string;
+    };
 
 export interface HealthResult {
   httpStatus: 200 | 503;
@@ -8,18 +18,30 @@ export interface HealthResult {
 }
 
 export async function evaluateHealth(
-  pingFn: () => Promise<void>
+  pingFn: () => Promise<void>,
+  now: Date = new Date()
 ): Promise<HealthResult> {
+  const timestamp = now.toISOString();
   try {
     await pingFn();
     return {
       httpStatus: 200,
-      body: { status: "ok", database: "connected" },
+      body: {
+        status: "ok",
+        health: "healthy",
+        database: "connected",
+        timestamp,
+      },
     };
   } catch {
     return {
       httpStatus: 503,
-      body: { status: "error", database: "unavailable" },
+      body: {
+        status: "error",
+        health: "unhealthy",
+        database: "unavailable",
+        timestamp,
+      },
     };
   }
 }

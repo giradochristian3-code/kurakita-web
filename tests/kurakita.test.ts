@@ -212,15 +212,26 @@ test("resolveWhatsAppAction encodes punctuation and disables unavailable or unco
 });
 
 test("evaluateHealth returns 200 on success and 503 without leaking secrets on failure", async () => {
-  const okRes = await evaluateHealth(async () => {});
+  const fixedNow = new Date("2026-12-09T13:20:00.000Z");
+  const okRes = await evaluateHealth(async () => {}, fixedNow);
   assert.equal(okRes.httpStatus, 200);
-  assert.deepEqual(okRes.body, { status: "ok", database: "connected" });
+  assert.deepEqual(okRes.body, {
+    status: "ok",
+    health: "healthy",
+    database: "connected",
+    timestamp: "2026-12-09T13:20:00.000Z",
+  });
 
   const failRes = await evaluateHealth(async () => {
     throw new Error("postgres://secret:pass@db.internal:5432/app failed");
-  });
+  }, fixedNow);
   assert.equal(failRes.httpStatus, 503);
-  assert.deepEqual(failRes.body, { status: "error", database: "unavailable" });
+  assert.deepEqual(failRes.body, {
+    status: "error",
+    health: "unhealthy",
+    database: "unavailable",
+    timestamp: "2026-12-09T13:20:00.000Z",
+  });
   assert.ok(!JSON.stringify(failRes.body).includes("secret"));
 });
 
